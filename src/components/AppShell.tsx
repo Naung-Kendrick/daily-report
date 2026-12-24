@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -35,7 +35,17 @@ export function AppShell({ profile, email, children }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   const isHq = profile.role === 'hq_admin';
+  const isViewer = profile.role === 'viewer';
 
   const navItems = isHq
     ? [
@@ -70,7 +80,28 @@ export function AppShell({ profile, email, children }: AppShellProps) {
           icon: History,
         },
       ]
-    : [
+    : isViewer
+      ? [
+          {
+            href: '/hq/dashboard',
+            labelMm: 'ရုံးချုပ် စုပေါင်းစာရင်း',
+            labelEn: 'HQ Dashboard',
+            icon: LayoutDashboard,
+          },
+          {
+            href: '/hq/missing-tracker',
+            labelMm: 'မေ့ကျန်စာရင်း',
+            labelEn: 'Missing Tracker',
+            icon: CalendarX2,
+          },
+          {
+            href: '/history',
+            labelMm: 'မှတ်တမ်း',
+            labelEn: 'History',
+            icon: History,
+          },
+        ]
+      : [
         {
           href: '/township/dashboard',
           labelMm: 'မြို့နယ် အချုပ် (Dashboard)',
@@ -111,9 +142,16 @@ export function AppShell({ profile, email, children }: AppShellProps) {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-navy-700 focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        အဓိကအကြောင်းအရာသို့ ကျော်သွားရန် (Skip to main content)
+      </a>
+
       {/* Top Official Header Bar */}
       <header className="sticky top-0 z-30 border-b border-navy-800/30 bg-navy-700 text-white shadow-sm print:hidden dark:border-slate-800 dark:bg-[#0f1f36]">
-        <div className="h-1 w-full bg-gradient-to-r from-seal-500 via-amber-400 to-seal-500" />
+        <div className="h-0.5 w-full bg-seal-500" />
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
           {/* Brand & Department Title */}
           <div className="flex items-center gap-3 min-w-0">
@@ -133,14 +171,16 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                 <span className="truncate">
                   {isHq
                     ? 'ရုံးချုပ် စီမံခန့်ခွဲမှုစနစ် (Headquarters Console)'
-                    : `${profile.township_name} — နေ့စဉ်အစီရင်ခံစာစနစ်`}
+                    : isViewer
+                      ? 'ရုံးချုပ် ကြည့်ရှုခွင့်သီးသန့် (Viewer — Read-Only)'
+                      : `${profile.township_name} — နေ့စဉ်အစီရင်ခံစာစနစ်`}
                 </span>
               </div>
             </div>
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active =
@@ -152,6 +192,7 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? 'page' : undefined}
                   className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                     active
                       ? 'bg-white/15 text-white ring-1 ring-white/25'
@@ -174,7 +215,7 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                   {profile.full_name || email}
                 </p>
                 <p className="text-[10px] text-navy-200">
-                  {isHq ? 'HQ Admin (ရုံးချုပ်)' : profile.township_name}
+                  {isHq ? 'HQ Admin (ရုံးချုပ်)' : isViewer ? 'Viewer (ကြည့်ရှုသူ)' : profile.township_name}
                 </p>
               </div>
             </div>
@@ -201,8 +242,9 @@ export function AppShell({ profile, email, children }: AppShellProps) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white lg:hidden"
+              aria-expanded={mobileMenuOpen}
               aria-label="Toggle navigation"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -226,6 +268,7 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
                       active ? 'bg-white/15 text-white' : 'text-navy-100 hover:bg-white/10'
@@ -252,7 +295,10 @@ export function AppShell({ profile, email, children }: AppShellProps) {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 print:max-w-none print:p-0">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 print:max-w-none print:p-0"
+      >
         {children}
       </main>
     </div>

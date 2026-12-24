@@ -199,7 +199,7 @@ export function TownshipCombobox({
           <div className="max-h-60 overflow-y-auto p-1.5">
             {coreOptions.length > 0 && (
               <div className="mb-1">
-                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <div className="px-2 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   အဓိက ရုံး (၇) ခု
                 </div>
                 {coreOptions.map((name) => {
@@ -225,7 +225,7 @@ export function TownshipCombobox({
 
             {extraOptions.length > 0 && (
               <div>
-                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <div className="px-2 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   အခြား မြို့နယ်များ
                 </div>
                 {extraOptions.map((name) => {

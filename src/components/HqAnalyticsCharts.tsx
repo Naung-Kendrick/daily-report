@@ -37,7 +37,7 @@ const BAR_METRICS: Array<{ key: BarMetric; label: string; color: string }> = [
   { key: 'grand_total_fee', label: 'ကောက်ခံရရှိငွေ (ကျပ်)', color: '#b8860b' },
 ];
 
-const PIE_COLORS = ['#1b365d', '#2563eb', '#0d9488', '#d97706', '#dc2626', '#7c3aed', '#64748b'];
+const PIE_COLORS = ['#1b365d', '#2563eb', '#0d9488', '#d97706', '#475569', '#0891b2', '#64748b'];
 
 export function HqAnalyticsCharts({
   consolidation,

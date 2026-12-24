@@ -431,8 +431,11 @@ export function upsertPreviewReport(input: {
   submitted_by: string;
   entries: PopulationEntry[];
   expectedUpdatedAt?: string | null;
-  callerRole?: 'hq_admin' | 'township_user';
+  callerRole?: 'hq_admin' | 'viewer' | 'township_user';
 }): DailyReportWithEntries {
+  if (input.callerRole === 'viewer') {
+    throw new Error('UNAUTHORIZED: Viewer account is read-only.');
+  }
   const all = getPreviewReports();
   const existingIdx = all.findIndex(
     (r) =>

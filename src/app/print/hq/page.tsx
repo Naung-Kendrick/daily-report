@@ -24,7 +24,9 @@ export default async function PrintHqConsolidatedPage({
 }) {
   const session = await getCurrentUserAndProfile();
   if (!session) redirect('/login');
-  if (session.profile.role !== 'hq_admin') redirect('/township/entry');
+  if (session.profile.role !== 'hq_admin' && session.profile.role !== 'viewer') {
+    redirect('/township/entry');
+  }
 
   const params = await searchParams;
   const viewMode: 'office' | 'origin' = params.view === 'origin' ? 'origin' : 'office';

@@ -9,7 +9,7 @@ export default async function HqDashboardPage() {
   const session = await getCurrentUserAndProfile();
   if (!session) redirect('/login');
 
-  if (session.profile.role !== 'hq_admin') {
+  if (session.profile.role !== 'hq_admin' && session.profile.role !== 'viewer') {
     redirect('/township/entry');
   }
 

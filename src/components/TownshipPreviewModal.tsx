@@ -70,6 +70,15 @@ export function TownshipPreviewModal({
     }
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, submitting, onClose]);
+
   if (!open) return null;
 
   const validation = validateReportEntries(entries);
@@ -110,7 +119,12 @@ export function TownshipPreviewModal({
     (!requiresAck || acknowledgedWarnings);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/80 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="အကြိုကြည့်ရှုစစ်ဆေးခြင်း"
+      className="fixed inset-0 z-50 flex flex-col bg-slate-900/80 backdrop-blur-sm"
+    >
       {/* Modal Top Bar */}
       <div className="flex items-center justify-between border-b border-slate-700 bg-navy-700 px-5 py-3 text-white">
         <div>

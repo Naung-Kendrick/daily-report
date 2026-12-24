@@ -29,6 +29,8 @@ import {
   Users,
 } from 'lucide-react';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { isMasterEthnicity } from '@/lib/ethnicityUtils';
 import { exportTownshipPeriodExcel } from '@/lib/excelExport';
 import type { TownshipPeriodType } from '@/lib/fileNaming';
@@ -61,14 +63,14 @@ const METRIC_OPTIONS: Array<{ key: ChartMetric; label: string; color: string }> 
   { key: 'revenue', label: 'ကောက်ခံငွေ (ကျပ်)', color: '#D97706' },
 ];
 
-const DONUT_COLORS = ['#1B365D', '#2563EB', '#059669', '#D97706', '#7C3AED', '#DC2626', '#0891B2'];
+const DONUT_COLORS = ['#1B365D', '#2563EB', '#059669', '#D97706', '#0F766E', '#475569', '#0891B2'];
 
 interface TownshipDashboardClientProps {
   profile: Profile;
 }
 
 export function TownshipDashboardClient({ profile }: TownshipDashboardClientProps) {
-  const isHq = profile.role === 'hq_admin';
+  const isHq = profile.role === 'hq_admin' || profile.role === 'viewer';
   const today = getTodayIsoDate();
   const currentYear = Number(today.slice(0, 4)) || 2026;
   const currentMonth = Number(today.slice(5, 7)) || 1;
@@ -494,7 +496,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               ပြီးစီးသည့် ရပ်ကွက်/ရွာ & ရက်
             </span>
-            <MapPin className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <MapPin className="h-4 w-4 text-navy-700 dark:text-navy-300" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
             {formatNumber(stats.distinctVillagesCount)}{' '}
@@ -727,6 +729,29 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
           </div>
         </div>
 
+        {loading ? (
+          <TableSkeleton rows={5} columns={6} />
+        ) : filteredVillages.length === 0 ? (
+          <EmptyState
+            icon={MapPin}
+            title="ရပ်ကွက်/ကျေးရွာ စာရင်း မတွေ့ရှိပါ"
+            description="ရွေးချယ်ထားသော ကာလ သို့မဟုတ် ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်းမရှိသေးပါ။"
+            action={
+              originFilter !== 'all' || villageSearch.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOriginFilter('all');
+                    setVillageSearch('');
+                  }}
+                  className="btn-secondary"
+                >
+                  စစ်ထုတ်မှု ရှင်းမည်
+                </button>
+              ) : undefined
+            }
+          />
+        ) : (
         <div className="table-scroll overflow-x-auto">
           <table className="w-full min-w-[1150px] border-collapse text-xs tabular-nums">
             <thead>
@@ -752,20 +777,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={18} className="px-4 py-8 text-center text-slate-400">
-                    စာရင်းများ ဖတ်ရှုနေပါသည်...
-                  </td>
-                </tr>
-              ) : filteredVillages.length === 0 ? (
-                <tr>
-                  <td colSpan={18} className="px-4 py-8 text-center text-slate-400">
-                    ရွေးချယ်ထားသော ကာလအတွင်း ကိုက်ညီသော ရပ်ကွက်/ကျေးရွာ စာရင်း မတွေ့ရှိပါ။
-                  </td>
-                </tr>
-              ) : (
-                filteredVillages.map((v, idx) => (
+              {filteredVillages.map((v, idx) => (
                   <tr
                     key={v.key}
                     className="odd:bg-white even:bg-slate-50/70 dark:odd:bg-transparent dark:even:bg-slate-900/30"
@@ -825,8 +837,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
                       {formatNumber(v.rel_animist)}
                     </td>
                   </tr>
-                ))
-              )}
+                ))}
             </tbody>
             <tfoot>
               <tr className="bg-navy-50 font-bold text-navy-900 dark:bg-navy-900/60 dark:text-white">
@@ -876,6 +887,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
             </tfoot>
           </table>
         </div>
+        )}
       </section>
 
       {/* ==================== TOWNSHIP ETHNICITY SUMMARY TABLE ==================== */}

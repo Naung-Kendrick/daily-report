@@ -1,7 +1,28 @@
 import type { Profile } from '@/types/report';
 
 export const LOCAL_ACCOUNT_COOKIE = 'taang_local_account';
-export const LOCAL_TEST_PASSWORD = '123456';
+export const LOCAL_TEST_PASSWORD = '12345678';
+
+/**
+ * Allows easy login shorthand (e.g. "centraloffice.com" -> "hq@centraloffice.com",
+ * "namtu.com" -> "user@namtu.com", or just "namtu" -> "user@namtu.com")
+ * while keeping full email addresses working normally for Supabase Auth.
+ */
+export function normalizeLoginEmail(raw: string): string {
+  const input = raw.trim().toLowerCase();
+  if (!input) return '';
+  if (input.includes('@')) return input;
+  if (input === 'centraloffice.com' || input === 'centraloffice' || input === 'hq') {
+    return 'hq@centraloffice.com';
+  }
+  if (input === 'viewer.com' || input === 'viewer') {
+    return 'viewer@centraloffice.com';
+  }
+  if (input.endsWith('.com')) {
+    return `user@${input}`;
+  }
+  return `user@${input}.com`;
+}
 
 export interface LocalTestAccount {
   email: string;
@@ -11,7 +32,7 @@ export interface LocalTestAccount {
 
 export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
   {
-    email: 'hq@taang-immigration.gov',
+    email: 'hq@centraloffice.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000001',
@@ -22,7 +43,18 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'namhsan@taang-immigration.gov',
+    email: 'viewer@centraloffice.com',
+    password: LOCAL_TEST_PASSWORD,
+    profile: {
+      id: '00000000-0000-0000-0000-000000000009',
+      full_name: 'ရုံးချုပ် ကြည့်ရှုသူ (Viewer)',
+      role: 'viewer',
+      township_name: 'ရုံးချုပ်',
+      township_slug: 'HQ',
+    },
+  },
+  {
+    email: 'user@namhsan.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000002',
@@ -33,7 +65,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'manton@taang-immigration.gov',
+    email: 'user@manton.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000003',
@@ -44,7 +76,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'namtu@taang-immigration.gov',
+    email: 'user@namtu.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000004',
@@ -55,7 +87,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'namkham@taang-immigration.gov',
+    email: 'user@namkham.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000005',
@@ -66,7 +98,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'mongwee@taang-immigration.gov',
+    email: 'user@mongwee.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000006',
@@ -77,7 +109,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'mongbaw@taang-immigration.gov',
+    email: 'user@mongbaw.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000007',
@@ -88,7 +120,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
     },
   },
   {
-    email: 'mongngawt@taang-immigration.gov',
+    email: 'user@mongngawt.com',
     password: LOCAL_TEST_PASSWORD,
     profile: {
       id: '00000000-0000-0000-0000-000000000008',
@@ -102,7 +134,7 @@ export const LOCAL_TEST_ACCOUNTS: LocalTestAccount[] = [
 
 export function findLocalTestAccount(email: string | undefined | null): LocalTestAccount | null {
   if (!email) return null;
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeLoginEmail(email);
   return LOCAL_TEST_ACCOUNTS.find((a) => a.email.toLowerCase() === normalized) || null;
 }
 

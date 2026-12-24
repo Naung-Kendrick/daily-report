@@ -20,6 +20,7 @@ export default async function EditReportPage({
   if (!session) redirect('/login');
 
   const { id } = await params;
+  if (session.profile.role === 'viewer') redirect(`/reports/${id}`);
 
   if (!isServerSupabaseConfigured()) {
     return <PreviewReportClient id={id} mode="edit" profile={session.profile} />;

@@ -15,6 +15,8 @@ import {
   Search,
 } from 'lucide-react';
 import { LateBadge, ReportStatusBadge, ValidationBadge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
 import { exportTownshipReportExcel } from '@/lib/excelExport';
 import {
@@ -43,12 +45,14 @@ export function HistoryArchiveClient({
   initialTo,
 }: HistoryArchiveClientProps) {
   const isHq = profile.role === 'hq_admin';
+  const isViewer = profile.role === 'viewer';
+  const canSeeAllTownships = isHq || isViewer;
   const today = getTodayIsoDate();
 
   const [fromDate, setFromDate] = useState(initialFrom || getMonthStartIsoDate(today));
   const [toDate, setToDate] = useState(initialTo || today);
   const [township, setTownship] = useState(
-    isHq ? initialTownship || 'all' : profile.township_name || 'all'
+    canSeeAllTownships ? initialTownship || 'all' : profile.township_name || 'all'
   );
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,7 +73,7 @@ export function HistoryArchiveClient({
       const data = await fetchReportsByDateRange({
         fromDate,
         toDate,
-        township: isHq ? township : profile.township_name || undefined,
+        township: canSeeAllTownships ? township : profile.township_name || undefined,
         status: statusFilter,
       });
       setReports(data);
@@ -78,7 +82,7 @@ export function HistoryArchiveClient({
     } finally {
       setLoading(false);
     }
-  }, [fromDate, toDate, township, statusFilter, isHq, profile.township_name]);
+  }, [fromDate, toDate, township, statusFilter, canSeeAllTownships, profile.township_name]);
 
   useEffect(() => {
     loadReports();
@@ -137,6 +141,19 @@ export function HistoryArchiveClient({
     }
   };
 
+  const hasActiveFilters =
+    statusFilter !== 'all' ||
+    Boolean(searchQuery.trim()) ||
+    (canSeeAllTownships && township !== 'all');
+
+  const handleResetFilters = () => {
+    setFromDate(getMonthStartIsoDate(today));
+    setToDate(today);
+    setStatusFilter('all');
+    setSearchQuery('');
+    if (canSeeAllTownships) setTownship('all');
+  };
+
   return (
     <div className="space-y-5 pb-10">
       {/* Header */}
@@ -149,12 +166,14 @@ export function HistoryArchiveClient({
             ရက်စွဲ၊ မြို့နယ်၊ အခြေအနေအလိုက် ရှာဖွေကြည့်ရှုခြင်း၊ Print ထုတ်ခြင်းနှင့် Excel Export
           </p>
         </div>
-        <Link
-          href="/township/entry"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-navy-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-800"
-        >
-          <span>+ နေ့စဉ်စာရင်းအသစ် ထည့်မည်</span>
-        </Link>
+        {!isViewer && (
+          <Link
+            href="/township/entry"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-navy-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-800"
+          >
+            <span>+ နေ့စဉ်စာရင်းအသစ် ထည့်မည်</span>
+          </Link>
+        )}
       </div>
 
       {/* Filter Bar */}
@@ -190,11 +209,11 @@ export function HistoryArchiveClient({
             </label>
             <select
               value={township}
-              disabled={!isHq}
+              disabled={!canSeeAllTownships}
               onChange={(e) => setTownship(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
             >
-              {isHq && <option value="all">မြို့နယ်အားလုံး (All 7)</option>}
+              {canSeeAllTownships && <option value="all">မြို့နယ်အားလုံး (All 7)</option>}
               {OFFICIAL_TOWNSHIPS.map((tw) => (
                 <option key={tw} value={tw}>
                   {tw}
@@ -263,7 +282,11 @@ export function HistoryArchiveClient({
           </span>
           <div className="flex items-center gap-2">
             {copyToast && (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span
+                role="status"
+                aria-live="polite"
+                className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+              >
                 {copyToast}
               </span>
             )}
@@ -278,148 +301,253 @@ export function HistoryArchiveClient({
           </div>
         </div>
 
-        <div className="table-scroll overflow-x-auto">
-          <table className="w-full min-w-[980px] border-collapse text-xs tabular-nums">
-            <thead>
-              <tr className="bg-navy-50 text-navy-900 dark:bg-slate-800 dark:text-slate-100">
-                <th className="border-b border-slate-200 px-3 py-2.5 text-left dark:border-slate-700">ရက်စွဲ</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-left dark:border-slate-700">မြို့နယ်</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-center dark:border-slate-700">အခြေအနေ</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-center dark:border-slate-700">စစ်ဆေးချက်</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">အထစ</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">လူဦးရေ</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">Smart Card</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">ကောက်ခံရရှိငွေ (ကျပ်)</th>
-                <th className="border-b border-slate-200 px-3 py-2.5 text-center dark:border-slate-700">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-400">
-                    မှတ်တမ်းများ ဖတ်ရှုနေပါသည်...
-                  </td>
-                </tr>
-              ) : filteredReports.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-400">
-                    ရွေးချယ်ထားသော ကာလအတွင်း အစီရင်ခံစာ မတွေ့ရှိပါ။
-                  </td>
-                </tr>
-              ) : (
-                filteredReports.map((rep) => {
-                  const sums = sumPopulationEntries(rep.population_entries);
-                  const val = validateReportEntries(rep.population_entries);
-                  const canEdit = isHq || rep.status === 'draft' || rep.status === 'returned';
+        {loading ? (
+          <TableSkeleton rows={6} columns={6} />
+        ) : filteredReports.length === 0 ? (
+          <EmptyState
+            icon={Filter}
+            title="အစီရင်ခံစာ မတွေ့ရှိပါ"
+            description="ရွေးချယ်ထားသော ရက်စွဲ သို့မဟုတ် စစ်ထုတ်မှုများနှင့် ကိုက်ညီသော စာရင်းမရှိသေးပါ။"
+            action={
+              hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="btn-secondary"
+                >
+                  စစ်ထုတ်မှုများ ရှင်းမည် (Reset Filters)
+                </button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            {/* Mobile Card View (< md) */}
+            <div className="divide-y divide-slate-200 md:hidden dark:divide-slate-800">
+              {filteredReports.map((rep) => {
+                const sums = sumPopulationEntries(rep.population_entries);
+                const val = validateReportEntries(rep.population_entries);
+                const canEdit =
+                  !isViewer && (isHq || rep.status === 'draft' || rep.status === 'returned');
 
-                  return (
-                    <tr
-                      key={rep.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-                    >
-                      <td className="px-3 py-2.5 font-semibold text-slate-800 dark:text-slate-100">
-                        {formatDateDDMMYYYY(rep.report_date)}
-                      </td>
-                      <td className="px-3 py-2.5 font-bold text-navy-800 dark:text-navy-200">
-                        {rep.township_name}
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <div className="flex flex-col items-center gap-1">
-                          <ReportStatusBadge status={rep.status} />
-                          {rep.is_late && <LateBadge />}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
+                return (
+                  <div key={rep.id} className="space-y-2.5 p-4 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-navy-800 dark:text-navy-200">
+                          {rep.township_name}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {formatDateDDMMYYYY(rep.report_date)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        <ReportStatusBadge status={rep.status} />
+                        {rep.is_late && <LateBadge />}
                         <ValidationBadge isValid={val.isValid} compact />
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-medium">
-                        {formatNumber(sums.households)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold">
-                        {formatNumber(sums.pop_total)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-medium">
-                        {formatNumber(rep.sc_total)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-navy-900 dark:text-amber-300">
-                        {formatNumber(rep.grand_total_fee)}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <Link
-                            href={`/reports/${rep.id}`}
-                            title="View Report"
-                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>View</span>
-                          </Link>
+                      </div>
+                    </div>
 
-                          {canEdit && (
+                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 tabular-nums dark:bg-slate-900/50">
+                      <div>
+                        <span className="text-[11px] text-slate-500">အထစ / လူဦးရေ</span>
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          {formatNumber(sums.households)} / {formatNumber(sums.pop_total)} ဦး
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[11px] text-slate-500">ကောက်ခံငွေ</span>
+                        <p className="font-bold text-navy-900 dark:text-amber-300">
+                          {formatNumber(rep.grand_total_fee)} ကျပ်
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Link
+                        href={`/reports/${rep.id}`}
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>View</span>
+                      </Link>
+                      {canEdit && (
+                        <Link
+                          href={`/reports/${rep.id}/edit`}
+                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRowCopySummary(rep)}
+                        className="inline-flex items-center gap-1 rounded border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-800 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                      >
+                        {copiedId === rep.id ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <MessageSquareText className="h-3.5 w-3.5" />
+                        )}
+                        <span>{copiedId === rep.id ? 'Copied' : 'Copy'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={exportingPdfId === rep.id}
+                        onClick={() => handleRowExportPdf(rep)}
+                        className="inline-flex items-center gap-1 rounded border border-red-300 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                      >
+                        <FileDown className="h-3.5 w-3.5" />
+                        <span>PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={exportingId === rep.id}
+                        onClick={() => handleRowExport(rep)}
+                        className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" />
+                        <span>Excel</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View (>= md) */}
+            <div className="table-scroll hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[980px] border-collapse text-xs tabular-nums">
+                <thead>
+                  <tr className="bg-navy-50 text-navy-900 dark:bg-slate-800 dark:text-slate-100">
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-left dark:border-slate-700">ရက်စွဲ</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-left dark:border-slate-700">မြို့နယ်</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-center dark:border-slate-700">အခြေအနေ</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-center dark:border-slate-700">စစ်ဆေးချက်</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">အထစ</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">လူဦးရေ</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">Smart Card</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-right dark:border-slate-700">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-center dark:border-slate-700">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {filteredReports.map((rep) => {
+                    const sums = sumPopulationEntries(rep.population_entries);
+                    const val = validateReportEntries(rep.population_entries);
+                    const canEdit =
+                      !isViewer && (isHq || rep.status === 'draft' || rep.status === 'returned');
+
+                    return (
+                      <tr
+                        key={rep.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="px-3 py-2.5 font-semibold text-slate-800 dark:text-slate-100">
+                          {formatDateDDMMYYYY(rep.report_date)}
+                        </td>
+                        <td className="px-3 py-2.5 font-bold text-navy-800 dark:text-navy-200">
+                          {rep.township_name}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <div className="flex flex-col items-center gap-1">
+                            <ReportStatusBadge status={rep.status} />
+                            {rep.is_late && <LateBadge />}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <ValidationBadge isValid={val.isValid} compact />
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-medium">
+                          {formatNumber(sums.households)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-bold">
+                          {formatNumber(sums.pop_total)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-medium">
+                          {formatNumber(rep.sc_total)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-bold text-navy-900 dark:text-amber-300">
+                          {formatNumber(rep.grand_total_fee)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center justify-center gap-1.5">
                             <Link
-                              href={`/reports/${rep.id}/edit`}
-                              title="Edit Report"
+                              href={`/reports/${rep.id}`}
+                              title="View Report"
                               className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                             >
-                              <Edit3 className="h-3.5 w-3.5" />
-                              <span>Edit</span>
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>View</span>
                             </Link>
-                          )}
 
-                          <Link
-                            href={`/print/township/${rep.id}`}
-                            target="_blank"
-                            title="Print A4 Landscape"
-                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-navy-700 hover:bg-navy-50 dark:border-slate-700 dark:bg-slate-800 dark:text-navy-300"
-                          >
-                            <Printer className="h-3.5 w-3.5" />
-                            <span>A4</span>
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRowCopySummary(rep)}
-                            title="Telegram / Viber ပို့ရန် စာသားကူးမည်"
-                            className="inline-flex items-center gap-1 rounded border border-sky-300 bg-sky-50 px-2 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
-                          >
-                            {copiedId === rep.id ? (
-                              <Check className="h-3.5 w-3.5" />
-                            ) : (
-                              <MessageSquareText className="h-3.5 w-3.5" />
+                            {canEdit && (
+                              <Link
+                                href={`/reports/${rep.id}/edit`}
+                                title="Edit Report"
+                                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                <span>Edit</span>
+                              </Link>
                             )}
-                            <span>{copiedId === rep.id ? 'Copied' : 'Copy'}</span>
-                          </button>
 
-                          <button
-                            type="button"
-                            disabled={exportingPdfId === rep.id}
-                            onClick={() => handleRowExportPdf(rep)}
-                            title="Download PDF (.pdf)"
-                            className="inline-flex items-center gap-1 rounded border border-red-300 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
-                          >
-                            <FileDown className="h-3.5 w-3.5" />
-                            <span>PDF</span>
-                          </button>
+                            <Link
+                              href={`/print/township/${rep.id}`}
+                              target="_blank"
+                              title="Print A4 Landscape"
+                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-navy-700 hover:bg-navy-50 dark:border-slate-700 dark:bg-slate-800 dark:text-navy-300"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                              <span>A4</span>
+                            </Link>
 
-                          <button
-                            type="button"
-                            disabled={exportingId === rep.id}
-                            onClick={() => handleRowExport(rep)}
-                            title="Export Excel (.xlsx)"
-                            className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          >
-                            <FileSpreadsheet className="h-3.5 w-3.5" />
-                            <span>Excel</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRowCopySummary(rep)}
+                              title="Telegram / Viber ပို့ရန် စာသားကူးမည်"
+                              className="inline-flex items-center gap-1 rounded border border-sky-300 bg-sky-50 px-2 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                            >
+                              {copiedId === rep.id ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <MessageSquareText className="h-3.5 w-3.5" />
+                              )}
+                              <span>{copiedId === rep.id ? 'Copied' : 'Copy'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={exportingPdfId === rep.id}
+                              onClick={() => handleRowExportPdf(rep)}
+                              title="Download PDF (.pdf)"
+                              className="inline-flex items-center gap-1 rounded border border-red-300 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                            >
+                              <FileDown className="h-3.5 w-3.5" />
+                              <span>PDF</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={exportingId === rep.id}
+                              onClick={() => handleRowExport(rep)}
+                              title="Export Excel (.xlsx)"
+                              className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                            >
+                              <FileSpreadsheet className="h-3.5 w-3.5" />
+                              <span>Excel</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

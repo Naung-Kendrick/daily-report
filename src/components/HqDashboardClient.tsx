@@ -79,6 +79,7 @@ interface HqDashboardClientProps {
 }
 
 export function HqDashboardClient({ profile }: HqDashboardClientProps) {
+  const isViewer = profile.role === 'viewer';
   const today = getTodayIsoDate();
   const currentYear = Number(today.slice(0, 4)) || 2026;
   const currentMonth = Number(today.slice(5, 7)) || 1;
@@ -116,6 +117,15 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
     townshipName: string;
     note: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!returnModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !togglingId) setReturnModal(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [returnModal, togglingId]);
 
   const { effectiveFrom, effectiveTo, dateLabel } = useMemo(() => {
     if (periodType === 'daily') {
@@ -715,7 +725,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း လူဦးရေ
             </span>
-            <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <Users className="h-4 w-4 text-navy-700 dark:text-navy-300" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
             {formatNumber(grandTotals.pop_total)}
@@ -1118,7 +1128,11 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                       )}
                     </td>
                     <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
-                      {singleReportId ? (
+                      {isViewer ? (
+                        <span className="text-[11px] font-medium text-slate-400">
+                          ကြည့်ရှုခွင့်သာ
+                        </span>
+                      ) : singleReportId ? (
                         <div className="flex items-center justify-center gap-1">
                           {tr.latest_status !== 'approved' && (
                             <button
@@ -1417,7 +1431,12 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       </section>
       {/* Return for Correction Modal */}
       {returnModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ပြန်လည်ပြင်ဆင်ခိုင်းမည်"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+        >
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">

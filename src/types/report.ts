@@ -1,4 +1,4 @@
-export type UserRole = 'hq_admin' | 'township_user';
+export type UserRole = 'hq_admin' | 'viewer' | 'township_user';
 
 export type ReportStatus = 'draft' | 'submitted' | 'approved' | 'returned';
 

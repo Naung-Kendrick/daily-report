@@ -51,6 +51,15 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
   const [exportingPdf, setExportingPdf] = useState(false);
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [returnNote, setReturnNote] = useState(initialReport.hq_note || '');
+
+  useEffect(() => {
+    if (!returnModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !updatingStatus) setReturnModalOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [returnModalOpen, updatingStatus]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [baselineStats, setBaselineStats] = useState<TownshipBaselineStats | null>(null);
   const [warningsExpanded, setWarningsExpanded] = useState(true);
@@ -59,7 +68,9 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
   const [copyToast, setCopyToast] = useState<string | null>(null);
 
   const isHq = profile.role === 'hq_admin';
-  const canEdit = isHq || report.status === 'draft' || report.status === 'returned';
+  const isViewer = profile.role === 'viewer';
+  const canEdit =
+    !isViewer && (isHq || report.status === 'draft' || report.status === 'returned');
 
   useEffect(() => {
     let cancelled = false;
@@ -183,7 +194,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <Link
-              href={isHq ? '/hq/dashboard' : '/history'}
+              href={isHq || isViewer ? '/hq/dashboard' : '/history'}
               className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -621,7 +632,12 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
       </section>
       {/* Return Modal */}
       {returnModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ပြန်လည်ပြင်ဆင်ခိုင်းမည်"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+        >
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">

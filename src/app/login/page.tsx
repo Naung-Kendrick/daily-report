@@ -4,10 +4,12 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  Eye,
   Lock,
   LogIn,
   Mail,
   Moon,
+  Shield,
   Sun,
   Wrench,
 } from 'lucide-react';
@@ -17,6 +19,7 @@ import {
   findLocalTestAccount,
   LOCAL_TEST_ACCOUNTS,
   LOCAL_TEST_PASSWORD,
+  normalizeLoginEmail,
   setLocalAccountCookie,
 } from '@/lib/localAccounts';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -35,7 +38,7 @@ export default function LoginPage() {
     const account = findLocalTestAccount(accountEmail);
     if (!account) return;
     setLocalAccountCookie(account.email);
-    if (account.profile.role === 'hq_admin') {
+    if (account.profile.role === 'hq_admin' || account.profile.role === 'viewer') {
       router.push('/hq/dashboard');
     } else {
       router.push('/township/entry');
@@ -62,8 +65,9 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const supabase = createClient();
+      const loginEmail = normalizeLoginEmail(email);
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: loginEmail,
         password,
       });
 
@@ -90,7 +94,7 @@ export default function LoginPage() {
         return;
       }
 
-      if (profile.role === 'hq_admin') {
+      if (profile.role === 'hq_admin' || profile.role === 'viewer') {
         router.push('/hq/dashboard');
       } else {
         router.push('/township/entry');
@@ -105,7 +109,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-[#f4f6f9] dark:bg-[#0b1220]">
-      <div className="h-1.5 w-full bg-gradient-to-r from-navy-700 via-seal-500 to-navy-700" />
+      <div className="h-1 w-full bg-seal-500" />
 
       <div className="absolute right-4 top-5">
         <button
@@ -144,7 +148,7 @@ export default function LoginPage() {
             </div>
 
             <div className="mt-8">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+              <p className="mb-2 text-xs font-semibold text-amber-300">
                 တရားဝင် မြို့နယ် (၇) ခု
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -163,14 +167,11 @@ export default function LoginPage() {
           {/* Right Login Form */}
           <div className="p-8 md:col-span-7 md:p-10">
             <div className="mb-6">
-              <span className="inline-block rounded-full bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-700 dark:bg-navy-900/60 dark:text-navy-200">
-                စနစ်အတွင်း ဝင်ရောက်ရန် • Official Sign In
-              </span>
-              <h2 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                 နေ့စဉ်အစီရင်ခံစာစနစ်
               </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                ရုံးချုပ် သို့မဟုတ် မြို့နယ်အကောင့် အီးမေးလ်နှင့် စကားဝှက်ဖြင့် ဝင်ရောက်ပါ။
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                ရုံးချုပ် သို့မဟုတ် မြို့နယ်အကောင့်ဖြင့် စနစ်အတွင်း ဝင်ရောက်ပါ။
               </p>
             </div>
 
@@ -193,6 +194,7 @@ export default function LoginPage() {
                     <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                       {LOCAL_TEST_ACCOUNTS.map((acc) => {
                         const isHqAcc = acc.profile.role === 'hq_admin';
+                        const isViewerAcc = acc.profile.role === 'viewer';
                         return (
                           <button
                             key={acc.email}
@@ -201,11 +203,25 @@ export default function LoginPage() {
                             className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition ${
                               isHqAcc
                                 ? 'col-span-2 border-navy-600 bg-navy-700 text-white hover:bg-navy-800'
-                                : 'border-slate-300 bg-white text-slate-800 hover:border-navy-500 hover:bg-navy-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800'
+                                : isViewerAcc
+                                  ? 'col-span-2 border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100'
+                                  : 'border-slate-300 bg-white text-slate-800 hover:border-navy-500 hover:bg-navy-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800'
                             }`}
                           >
-                            <span className="text-[11px] font-bold">
-                              {isHqAcc ? '★ ရုံးချုပ် (HQ Admin)' : acc.profile.township_name}
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold">
+                              {isHqAcc ? (
+                                <>
+                                  <Shield className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                                  <span>ရုံးချုပ် (HQ Admin)</span>
+                                </>
+                              ) : isViewerAcc ? (
+                                <>
+                                  <Eye className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
+                                  <span>ရုံးချုပ် ကြည့်ရှုသူ (Viewer — Read-Only)</span>
+                                </>
+                              ) : (
+                                <span>{acc.profile.township_name}</span>
+                              )}
                             </span>
                             <span
                               className={`truncate text-[10px] ${
@@ -242,12 +258,12 @@ export default function LoginPage() {
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="email"
-                    type="email"
+                    type="text"
                     required
-                    autoComplete="email"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="namhsan@taang-immigration.gov"
+                    placeholder="centraloffice.com သို့မဟုတ် namtu.com"
                     className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 transition focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>

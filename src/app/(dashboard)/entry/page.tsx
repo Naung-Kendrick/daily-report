@@ -12,6 +12,7 @@ export default async function DailyEntryPage({
 }) {
   const session = await getCurrentUserAndProfile();
   if (!session) redirect('/login');
+  if (session.profile.role === 'viewer') redirect('/hq/dashboard');
 
   const params = await searchParams;
 

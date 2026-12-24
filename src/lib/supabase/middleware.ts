@@ -38,6 +38,7 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isPublicRoute =
+    pathname === '/' ||
     pathname === '/login' ||
     pathname === '/offline' ||
     pathname === '/manifest.webmanifest' ||
