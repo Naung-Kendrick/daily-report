@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   SELF-HOSTED MYANMAR FONTS (public/fonts/)
+   ============================================================================ */
+@font-face {
+  font-family: 'Pyidaungsu';
+  src: url('/fonts/Pyidaungsu.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pyidaungsu';
+  src: url('/fonts/Pyidaungsu-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Myanmar';
+  src:
+    url('/fonts/NotoSansMyanmar-Regular.woff2') format('woff2'),
+    url('/fonts/NotoSansMyanmar-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Myanmar';
+  src:
+    url('/fonts/NotoSansMyanmar-Bold.woff2') format('woff2'),
+    url('/fonts/NotoSansMyanmar-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-myanmar: 'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', system-ui, -apple-system,
+    sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  input,
+  select,
+  textarea,
+  button,
+  table {
+    font-family: var(--font-myanmar);
+  }
+
+  html {
+    line-height: 1.65;
+  }
+
+  body {
+    @apply bg-[#f4f6f9] text-slate-900 antialiased dark:bg-[#0b1220] dark:text-slate-100;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Recharts tooltip & axis labels use unified Myanmar font stack */
+.recharts-wrapper,
+.recharts-text,
+.recharts-cartesian-axis-tick-value,
+.recharts-default-tooltip {
+  font-family: var(--font-myanmar) !important;
+}
+
+/* Dense numeric table input styling */
+.cell-input {
+  @apply w-full rounded border border-slate-300 bg-white px-1.5 py-1 text-right text-xs font-medium text-slate-900 tabular-nums transition focus:border-navy-600 focus:outline-none focus:ring-1 focus:ring-navy-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-navy-400;
+}
+
+.cell-input-text {
+  @apply w-full rounded border border-slate-300 bg-white px-2 py-1 text-left text-xs text-slate-900 transition focus:border-navy-600 focus:outline-none focus:ring-1 focus:ring-navy-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-navy-400;
+}
+
+/* Custom thin scrollbars for dense data matrices */
+.table-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+  @apply bg-slate-100 dark:bg-slate-800/60;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-300 hover:bg-slate-400 dark:bg-slate-600 dark:hover:bg-slate-500;
+}
+
+/* ============================================================================
+   OFFICIAL A4 LANDSCAPE PRINT SYSTEM (Burmese Vertical Clip-Safe)
+   ============================================================================ */
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    font-family: var(--font-myanmar) !important;
+    font-size: 9pt !important;
+    line-height: 1.65 !important;
+  }
+
+  .dark,
+  .dark body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .print-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  .print-table th,
+  .print-table td {
+    line-height: 1.65 !important;
+    overflow: visible !important;
+    vertical-align: middle !important;
+  }
+
+  .print-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-table thead {
+    display: table-header-group;
+  }
+
+  .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
