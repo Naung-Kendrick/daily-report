@@ -3,20 +3,20 @@ import { InstallAppPrompt } from '@/components/pwa/InstallAppPrompt';
 import { OfflineBanner } from '@/components/pwa/OfflineBanner';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { DEPARTMENT_NAME_EN, DEPARTMENT_NAME_MM } from '@/constants/reportData';
 import './globals.css';
 
 export const viewport: Viewport = {
-  themeColor: '#1B365D',
+  themeColor: '#1E3A8A',
 };
 
 export const metadata: Metadata = {
-  title: `${DEPARTMENT_NAME_MM} | နေ့စဉ်လုပ်ငန်းအစီရင်ခံစာစနစ်`,
-  description: `${DEPARTMENT_NAME_EN} — Township & Headquarters Daily Reporting, Validation, Consolidation & Export System.`,
+  title: "TIDR (Ta'ang Immigration Daily Report)",
+  description:
+    "TIDR (Ta'ang Immigration Daily Report) — Township & Headquarters Daily Reporting System.",
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Daily Report',
+    title: 'TIDR',
   },
   icons: {
     apple: '/fonts/IDTL_logo.png',

@@ -74,7 +74,7 @@ export function InstallAppPrompt() {
 
   return (
     <>
-      <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg print:hidden dark:border-slate-700 dark:bg-[#111b2e]">
+      <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg print:hidden dark:border-slate-700 dark:bg-[#0c1322]">
         <button
           type="button"
           onClick={handleInstallClick}
@@ -95,7 +95,7 @@ export function InstallAppPrompt() {
 
       {iosModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm print:hidden">
-          <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
+          <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#0c1322]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-700">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 iPhone / iPad တွင် App ထည့်သွင်းနည်း

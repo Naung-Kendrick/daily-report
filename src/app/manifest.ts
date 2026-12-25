@@ -2,16 +2,16 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'တအာင်းပြည် လဝက နေ့စဉ်စာရင်းစနစ်',
-    short_name: 'Daily Report',
+    name: "TIDR (Ta'ang Immigration Daily Report)",
+    short_name: 'TIDR',
     description:
-      'မြို့နယ် ၇ ခုနှင့် ရုံးချုပ် နေ့စဉ်လုပ်ငန်းဆောင်ရွက်မှုနှင့် Smart Card စာရင်းတင်ပြမှုစနစ်',
+      "TIDR (Ta'ang Immigration Daily Report) — Township & Headquarters Daily Reporting System.",
     start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'any',
     background_color: '#FFFFFF',
-    theme_color: '#1B365D',
+    theme_color: '#1E3A8A',
     icons: [
       {
         src: '/icons/icon-192.png',

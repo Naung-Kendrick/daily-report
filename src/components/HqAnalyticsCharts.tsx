@@ -31,13 +31,13 @@ interface HqAnalyticsChartsProps {
 type BarMetric = 'pop_total' | 'households' | 'sc_total' | 'grand_total_fee';
 
 const BAR_METRICS: Array<{ key: BarMetric; label: string; color: string }> = [
-  { key: 'pop_total', label: 'လူဦးရေ', color: '#1b365d' },
-  { key: 'households', label: 'အထစ', color: '#2563eb' },
-  { key: 'sc_total', label: 'Smart Card', color: '#0d9488' },
-  { key: 'grand_total_fee', label: 'ကောက်ခံရရှိငွေ (ကျပ်)', color: '#b8860b' },
+  { key: 'pop_total', label: 'လူဦးရေ', color: '#1e3a8a' },
+  { key: 'households', label: 'အထစ', color: '#1a5b9c' },
+  { key: 'sc_total', label: 'Smart Card', color: '#228b22' },
+  { key: 'grand_total_fee', label: 'ကောက်ခံရရှိငွေ (ကျပ်)', color: '#d4af37' },
 ];
 
-const PIE_COLORS = ['#1b365d', '#2563eb', '#0d9488', '#d97706', '#475569', '#0891b2', '#64748b'];
+const PIE_COLORS = ['#1e3a8a', '#1a5b9c', '#228b22', '#d4af37', '#475569', '#0891b2', '#64748b'];
 
 export function HqAnalyticsCharts({
   consolidation,
@@ -120,7 +120,7 @@ export function HqAnalyticsCharts({
   const ethnicityTotal = ethnicityData.reduce((s, i) => s + i.value, 0);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

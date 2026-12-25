@@ -35,7 +35,7 @@ export function PreviewReportClient({
 
   if (!report) {
     return (
-      <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <p className="text-sm font-bold text-slate-900 dark:text-white">
           အစီရင်ခံစာ မတွေ့ရှိပါ
         </p>

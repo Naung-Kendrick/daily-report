@@ -172,7 +172,7 @@ export function MissingTrackerClient() {
   return (
     <div className="space-y-5 pb-10">
       {/* Header & Controls */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
@@ -256,7 +256,7 @@ export function MissingTrackerClient() {
       </div>
 
       {/* MONTHLY MATRIX CALENDAR VIEW (7 Townships x Days 1..31) */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-700 px-4 py-2.5 text-white">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-sm font-bold">
@@ -327,7 +327,7 @@ export function MissingTrackerClient() {
             <tbody>
               {filteredTownships.map((tw) => (
                 <tr key={tw} className="odd:bg-white even:bg-slate-50/70 dark:odd:bg-transparent dark:even:bg-slate-900/30">
-                  <td className="sticky left-0 z-10 border border-slate-300 bg-white px-3 py-2 font-bold text-slate-800 dark:border-slate-700 dark:bg-[#111b2e] dark:text-slate-100">
+                  <td className="sticky left-0 z-10 border border-slate-300 bg-white px-3 py-2 font-bold text-slate-800 dark:border-slate-700 dark:bg-[#0c1322] dark:text-slate-100">
                     {tw}
                   </td>
                   {Array.from({ length: daysInCalendarMonth }, (_, i) => i + 1).map((day) => {
@@ -394,7 +394,7 @@ export function MissingTrackerClient() {
       </section>
 
       {/* ANNUAL / PERIOD SUMMARY & EXACT MISSED DATES TABLE */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
           မြို့နယ်အလိုက် ပေးပို့မှုအကျဉ်းချုပ်နှင့် မေ့ကျန်ရက်စွဲအတိအကျ (
           {selectedMonth === 'all'

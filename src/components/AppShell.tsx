@@ -7,12 +7,14 @@ import {
   Building2,
   CalendarX2,
   ClipboardPlus,
+  Eye,
   History,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   Settings,
+  Shield,
   Sun,
   X,
 } from 'lucide-react';
@@ -63,8 +65,8 @@ export function AppShell({ profile, email, children }: AppShellProps) {
         },
         {
           href: '/hq/settings',
-          labelMm: 'နှုန်းထား',
-          labelEn: 'Fee Settings',
+          labelMm: 'နှုန်းထားနှင့် မြို့နယ်',
+          labelEn: 'Settings',
           icon: Settings,
         },
         {
@@ -102,25 +104,25 @@ export function AppShell({ profile, email, children }: AppShellProps) {
           },
         ]
       : [
-        {
-          href: '/township/dashboard',
-          labelMm: 'မြို့နယ် အချုပ် (Dashboard)',
-          labelEn: 'Dashboard',
-          icon: LayoutDashboard,
-        },
-        {
-          href: '/township/entry',
-          labelMm: 'နေ့စဉ်စာရင်း ထည့်သွင်းရန်',
-          labelEn: 'Daily Entry',
-          icon: ClipboardPlus,
-        },
-        {
-          href: '/township/history',
-          labelMm: 'ပေးပို့မှုမှတ်တမ်း',
-          labelEn: 'History',
-          icon: History,
-        },
-      ];
+          {
+            href: '/township/dashboard',
+            labelMm: 'မြို့နယ် အချုပ် (Dashboard)',
+            labelEn: 'Dashboard',
+            icon: LayoutDashboard,
+          },
+          {
+            href: '/township/entry',
+            labelMm: 'နေ့စဉ်စာရင်း ထည့်သွင်းရန်',
+            labelEn: 'Daily Entry',
+            icon: ClipboardPlus,
+          },
+          {
+            href: '/township/history',
+            labelMm: 'ပေးပို့မှုမှတ်တမ်း',
+            labelEn: 'History',
+            icon: History,
+          },
+        ];
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -149,115 +151,131 @@ export function AppShell({ profile, email, children }: AppShellProps) {
         အဓိကအကြောင်းအရာသို့ ကျော်သွားရန် (Skip to main content)
       </a>
 
-      {/* Top Official Header Bar */}
-      <header className="sticky top-0 z-30 border-b border-navy-800/30 bg-navy-700 text-white shadow-sm print:hidden dark:border-slate-800 dark:bg-[#0f1f36]">
-        <div className="h-0.5 w-full bg-seal-500" />
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
-          {/* Brand & Department Title */}
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/50 bg-white p-0.5 shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/fonts/IDTL_logo.png"
-                alt="IDTL Official Logo"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-snug tracking-tight text-white sm:text-base">
+      {/* Two-Tier Official Header (inspired by Ta'ang Land Portal / img_informative) */}
+      <header className="sticky top-0 z-30 shadow-sm print:hidden">
+        {/* Tier 1: Clean White Official Identity Masthead (Obsidian #090e1a in Dark Mode) */}
+        <div className="border-b border-slate-200/80 bg-white dark:border-slate-800/80 dark:bg-[#090e1a]">
+          <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+            {/* Brand & Department Seal */}
+            <Link href="/" className="group flex items-center gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-seal-500/50 bg-white p-0.5 shadow-sm sm:h-11 sm:w-11">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/fonts/IDTL_logo.png"
+                  alt="IDTL Official Logo"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <p className="truncate text-sm font-extrabold leading-none tracking-tight text-slate-900 transition-colors group-hover:text-navy-700 sm:text-base dark:text-white dark:group-hover:text-seal-400">
                 {DEPARTMENT_NAME_MM}
               </p>
-              <div className="flex items-center gap-2 text-[11px] text-navy-100/90">
-                <span className="truncate">
+            </Link>
+
+            {/* Right Controls: Compact Role Chip, Theme Toggle, Sign Out */}
+            <div className="flex items-center gap-2">
+              <div
+                title={profile.full_name || email}
+                className="hidden md:inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-100"
+              >
+                {isHq ? (
+                  <Shield className="h-3.5 w-3.5 shrink-0 text-navy-700 dark:text-seal-400" />
+                ) : isViewer ? (
+                  <Eye className="h-3.5 w-3.5 shrink-0 text-navy-700 dark:text-seal-400" />
+                ) : (
+                  <Building2 className="h-3.5 w-3.5 shrink-0 text-navy-700 dark:text-seal-400" />
+                )}
+                <span className="whitespace-nowrap">
                   {isHq
-                    ? 'ရုံးချုပ် စီမံခန့်ခွဲမှုစနစ် (Headquarters Console)'
+                    ? 'ရုံးချုပ် (HQ)'
                     : isViewer
-                      ? 'ရုံးချုပ် ကြည့်ရှုခွင့်သီးသန့် (Viewer — Read-Only)'
-                      : `${profile.township_name} — နေ့စဉ်အစီရင်ခံစာစနစ်`}
+                      ? 'ကြည့်ရှုသူ (Viewer)'
+                      : profile.township_name}
                 </span>
               </div>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>ထွက်ရန်</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-expanded={mobileMenuOpen}
+                aria-label="Toggle navigation"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 lg:hidden dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200"
+              >
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
             </div>
           </div>
+        </div>
 
-          {/* Desktop Navigation */}
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active =
-                pathname === item.href ||
-                (item.href === '/township/entry' &&
-                  (pathname === '/entry' || pathname.startsWith('/reports/'))) ||
-                (item.href === '/township/history' && pathname === '/history');
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-white/15 text-white ring-1 ring-white/25'
-                      : 'text-navy-100 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.labelMm}</span>
-                </Link>
-              );
-            })}
-          </nav>
+        {/* Tier 2: Royal Navy (#1e3a8a) Navigation Bar with Official Gold (#D4AF37) Active Indicator */}
+        <div className="hidden border-b border-navy-800 bg-navy-700 text-white lg:block dark:border-slate-800/80 dark:bg-[#0c1322]">
+          <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 sm:px-6">
+            <nav aria-label="Primary navigation" className="flex items-center gap-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  pathname === item.href ||
+                  (item.href === '/township/entry' &&
+                    (pathname === '/entry' || pathname.startsWith('/reports/'))) ||
+                  (item.href === '/township/history' && pathname === '/history');
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative flex items-center gap-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'bg-white/12 text-white'
+                        : 'text-blue-100/90 hover:bg-white/8 hover:text-white dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-seal-400' : 'opacity-85'}`}
+                    />
+                    <span>{item.labelMm}</span>
+                    {active && (
+                      <span className="absolute inset-x-0 bottom-0 h-[3px] bg-seal-500" />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
 
-          {/* Right Controls: User info, Theme toggle, Logout */}
-          <div className="flex items-center gap-2">
-            <div className="hidden md:flex items-center gap-2 rounded-lg border border-white/15 bg-navy-800/60 px-3 py-1.5 text-xs">
-              <Building2 className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-              <div className="leading-tight">
-                <p className="font-semibold text-white truncate max-w-[160px]">
-                  {profile.full_name || email}
-                </p>
-                <p className="text-[10px] text-navy-200">
-                  {isHq ? 'HQ Admin (ရုံးချုပ်)' : isViewer ? 'Viewer (ကြည့်ရှုသူ)' : profile.township_name}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-600/80 disabled:opacity-60"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>ထွက်ရန်</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Toggle navigation"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white lg:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+            <span className="text-[11px] font-medium text-blue-100/80 dark:text-slate-400">
+              နေ့စဉ်လုပ်ငန်းနှင့် Smart Card စာရင်းတင်ပြမှုစနစ်
+            </span>
           </div>
         </div>
 
         {/* Mobile Nav Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-white/15 bg-navy-800 px-4 py-3 lg:hidden">
-            <div className="mb-3 rounded-lg bg-navy-900/60 px-3 py-2 text-xs">
+          <div className="border-b border-slate-200 bg-navy-700 px-4 py-3 text-white lg:hidden dark:border-slate-800 dark:bg-[#0c1322]">
+            <div className="mb-3 rounded-lg bg-navy-800/80 px-3 py-2 text-xs dark:bg-[#090e1a]">
               <p className="font-semibold text-white">{profile.full_name || email}</p>
-              <p className="text-navy-200">
-                {isHq ? 'HQ Admin (ရုံးချုပ်)' : profile.township_name}
+              <p className="text-blue-200 dark:text-slate-400">
+                {isHq
+                  ? 'HQ Admin (ရုံးချုပ်)'
+                  : isViewer
+                    ? 'Viewer (ကြည့်ရှုသူ)'
+                    : profile.township_name}
               </p>
             </div>
             <div className="flex flex-col gap-1">
@@ -271,12 +289,16 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
-                      active ? 'bg-white/15 text-white' : 'text-navy-100 hover:bg-white/10'
+                      active
+                        ? 'bg-white/15 text-white ring-1 ring-seal-500/50'
+                        : 'text-blue-100 hover:bg-white/10 dark:text-slate-300'
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className={`h-4 w-4 ${active ? 'text-seal-400' : ''}`} />
                     <span>{item.labelMm}</span>
-                    <span className="ml-auto text-[11px] text-navy-200">{item.labelEn}</span>
+                    <span className="ml-auto text-[11px] text-blue-200 dark:text-slate-400">
+                      {item.labelEn}
+                    </span>
                   </Link>
                 );
               })}

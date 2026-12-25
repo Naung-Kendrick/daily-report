@@ -10,22 +10,35 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Inspired by taang-land-portal-frontend (img_informative):
+        // Primary Royal Navy (#1e3a8a), Brand Civic Blue (#1A5B9C), Official Gold (#D4AF37),
+        // Forest Green (#228B22), and Admin Obsidian Dark (#070b14 / #0c1322 / #090e1a)
         navy: {
-          50: '#ebf3fa',
-          100: '#d5e4f3',
-          200: '#aecae7',
-          300: '#7ea8d6',
-          400: '#4e82bf',
-          500: '#2d5f9c',
-          600: '#22497a',
-          700: '#1b365d',
-          800: '#152a49',
-          900: '#0f1f36',
-          950: '#0a1424',
+          50: '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#4a85c5',
+          500: '#1a5b9c',
+          600: '#1d4ed8',
+          700: '#1e3a8a',
+          800: '#172e6e',
+          900: '#112252',
+          950: '#0c1322',
         },
         seal: {
-          500: '#b8860b',
-          600: '#996f08',
+          400: '#e0c158',
+          500: '#d4af37',
+          600: '#b59022',
+        },
+        brand: {
+          blue: '#1a5b9c',
+          navy: '#1e3a8a',
+          gold: '#d4af37',
+          green: '#228b22',
+          obsidian: '#070b14',
+          panel: '#0c1322',
+          chrome: '#090e1a',
         },
       },
       fontFamily: {

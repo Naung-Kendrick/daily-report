@@ -190,7 +190,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
   return (
     <div className="space-y-5 pb-10">
       {/* Header Bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <Link
@@ -375,7 +375,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
       )}
 
       {/* Section 1 Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
           အပိုင်း (၁) — လူဦးရေ၊ အသက်အုပ်စုနှင့် ကိုးကွယ်သည့်ဘာသာစာရင်း
         </div>
@@ -494,7 +494,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
       </section>
 
       {/* Section 2: Active Ethnicities */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
           အပိုင်း (၂) — လူမျိုးအလိုက် စာရင်း ({activeEthnicities.length} မျိုး)
         </div>
@@ -558,7 +558,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
       </section>
 
       {/* Section 3: Smart Card & Fees */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
           အပိုင်း (၃) — Smart Card ထုတ်ပေးမှုနှင့် ကောက်ခံရရှိငွေစာရင်း (MMK)
         </div>
@@ -638,7 +638,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
           aria-label="ပြန်လည်ပြင်ဆင်ခိုင်းမည်"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#0c1322]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 ပြန်ပြင်ခိုင်းမည် — {report.township_name}

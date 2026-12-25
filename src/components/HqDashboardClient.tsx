@@ -489,7 +489,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
   return (
     <div className="space-y-5 pb-10">
       {/* ==================== TOP HEADER & ONE-CLICK PERIOD SELECTOR ==================== */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
@@ -690,7 +690,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
 
       {/* ==================== 5 KPI SUMMARY CARDS ==================== */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               ပေးပို့မှု အခြေအနေ
@@ -705,7 +705,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း အထစ
@@ -720,7 +720,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း လူဦးရေ
@@ -735,7 +735,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း Smart Card
@@ -765,7 +765,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       </div>
 
       {/* ==================== CLICKABLE 7-TOWNSHIP SUBMISSION PILLS ==================== */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="mb-2.5 flex items-center justify-between">
           <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
             မြို့နယ် (၇) ခု ပေးပို့မှု အခြေအနေ (Click to open report)
@@ -838,7 +838,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       />
 
       {/* ==================== HQ DUAL-VIEW SWITCHER + TABLE 1 ==================== */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="inline-flex flex-wrap rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-900">
           <button
             type="button"
@@ -871,7 +871,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       </div>
 
       {viewMode === 'origin' ? (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
             ဇယား (၁) — နေရပ်မြို့နယ်အလိုက် လူဦးရေ၊ အသက်အုပ်စုနှင့် ကိုးကွယ်သည့်ဘာသာ
             စုပေါင်းစာရင်း ({originRows.length} မြို့နယ်)
@@ -1012,7 +1012,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
         </section>
       ) : (
       /* ==================== TABLE 1: POPULATION, AGE & RELIGION (BY OFFICE) ==================== */
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
           ဇယား (၁) — မြို့နယ်အလိုက် လူဦးရေ၊ အသက်အုပ်စုနှင့် ကိုးကွယ်သည့်ဘာသာ စုပေါင်းစာရင်း
         </div>
@@ -1212,7 +1212,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       )}
 
       {/* ==================== TABLE 2: SMART CARD & FEE COLLECTION ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
           ဇယား (၂) — မြို့နယ်အလိုက် Smart Card ထုတ်ပေးမှုနှင့် ကောက်ခံရရှိငွေ စုပေါင်းစာရင်း (MMK)
         </div>
@@ -1286,7 +1286,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       </section>
 
       {/* ==================== TABLE 3: CONSOLIDATED ETHNICITY SUMMARY ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-700 px-4 py-2.5 text-white">
           <div>
             <h2 className="text-sm font-bold">
@@ -1437,7 +1437,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
           aria-label="ပြန်လည်ပြင်ဆင်ခိုင်းမည်"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#0c1322]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 ပြန်ပြင်ခိုင်းမည် — {returnModal.townshipName}

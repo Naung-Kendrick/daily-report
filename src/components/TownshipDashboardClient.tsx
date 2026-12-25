@@ -57,13 +57,13 @@ const PERIOD_TABS: Array<{ key: TownshipPeriodType; mm: string; en: string }> = 
 type ChartMetric = 'households' | 'population' | 'smartCards' | 'revenue';
 
 const METRIC_OPTIONS: Array<{ key: ChartMetric; label: string; color: string }> = [
-  { key: 'population', label: 'လူဦးရေ', color: '#1B365D' },
-  { key: 'households', label: 'အထစ', color: '#2563EB' },
-  { key: 'smartCards', label: 'Smart Card', color: '#059669' },
-  { key: 'revenue', label: 'ကောက်ခံငွေ (ကျပ်)', color: '#D97706' },
+  { key: 'population', label: 'လူဦးရေ', color: '#1E3A8A' },
+  { key: 'households', label: 'အထစ', color: '#1A5B9C' },
+  { key: 'smartCards', label: 'Smart Card', color: '#228B22' },
+  { key: 'revenue', label: 'ကောက်ခံငွေ (ကျပ်)', color: '#D4AF37' },
 ];
 
-const DONUT_COLORS = ['#1B365D', '#2563EB', '#059669', '#D97706', '#0F766E', '#475569', '#0891B2'];
+const DONUT_COLORS = ['#1E3A8A', '#1A5B9C', '#228B22', '#D4AF37', '#0F766E', '#475569', '#0891B2'];
 
 interface TownshipDashboardClientProps {
   profile: Profile;
@@ -260,7 +260,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
   return (
     <div className="space-y-5 pb-10">
       {/* ==================== HEADER & PERIOD CONTROLS ==================== */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
@@ -431,7 +431,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
 
       {/* ==================== 5 KPI SUMMARY CARDS ==================== */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း အထစ
@@ -446,7 +446,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း လူဦးရေ
@@ -461,7 +461,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               စုစုပေါင်း Smart Card
@@ -491,7 +491,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               ပြီးစီးသည့် ရပ်ကွက်/ရွာ & ရက်
@@ -512,7 +512,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
       {/* ==================== INTERACTIVE CHARTS ==================== */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Daily Progress Chart */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7 dark:border-slate-800 dark:bg-[#111b2e]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7 dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -597,7 +597,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
         {/* Side-by-Side Donut Charts */}
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5">
           {/* Religion Donut */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
             <h3 className="text-xs font-bold text-slate-900 dark:text-white">
               ကိုးကွယ်သည့်ဘာသာ အချိုးအစား
             </h3>
@@ -644,7 +644,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
           </div>
 
           {/* Top Ethnicities Donut */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
             <h3 className="text-xs font-bold text-slate-900 dark:text-white">
               အဓိက လူမျိုးအချိုးအစား
             </h3>
@@ -693,7 +693,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
       </div>
 
       {/* ==================== COMPLETED VILLAGES / WARDS TABLE ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-navy-700 px-4 py-3 text-white dark:border-slate-800">
           <div>
             <h2 className="text-sm font-bold">
@@ -891,7 +891,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
       </section>
 
       {/* ==================== TOWNSHIP ETHNICITY SUMMARY TABLE ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-navy-700 px-4 py-3 text-white dark:border-slate-800">
           <div>
             <h2 className="text-sm font-bold">

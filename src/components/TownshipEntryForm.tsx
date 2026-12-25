@@ -181,7 +181,7 @@ export function TownshipEntryForm({
 
   // Feature 2: Soft Anomaly / Typo Warnings
   const [baselineStats, setBaselineStats] = useState<TownshipBaselineStats | null>(null);
-  const [amberSummaryOpen, setAmberSummaryOpen] = useState(true);
+  const [issuesDrawerOpen, setIssuesDrawerOpen] = useState(false);
 
   // Optimistic Locking (Multi-Device Overwrite Protection)
   const [serverUpdatedAt, setServerUpdatedAt] = useState<string | null>(
@@ -439,9 +439,9 @@ export function TownshipEntryForm({
           setEntries(
             existing.population_entries.length > 0
               ? existing.population_entries.map((e) => ({
-                  ...e,
-                  entry_township: (e.entry_township || '').trim() || townshipName,
-                }))
+                ...e,
+                entry_township: (e.entry_township || '').trim() || townshipName,
+              }))
               : [createEmptyPopulationEntry(0, townshipName)]
           );
           setScMale(existing.sc_male);
@@ -937,9 +937,9 @@ export function TownshipEntryForm({
         setEntries(
           latest.population_entries.length > 0
             ? latest.population_entries.map((e) => ({
-                ...e,
-                entry_township: (e.entry_township || '').trim() || townshipName,
-              }))
+              ...e,
+              entry_township: (e.entry_township || '').trim() || townshipName,
+            }))
             : [createEmptyPopulationEntry(0, townshipName)]
         );
         setScMale(latest.sc_male);
@@ -1011,9 +1011,9 @@ export function TownshipEntryForm({
       setEntries(
         saved.population_entries.length > 0
           ? saved.population_entries.map((e) => ({
-              ...e,
-              entry_township: (e.entry_township || '').trim() || townshipName,
-            }))
+            ...e,
+            entry_township: (e.entry_township || '').trim() || townshipName,
+          }))
           : [createEmptyPopulationEntry(0, townshipName)]
       );
 
@@ -1131,7 +1131,7 @@ export function TownshipEntryForm({
   return (
     <div className="space-y-5 pb-10">
       {/* ==================== TOP CONTROL BAR ==================== */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           {/* Date & Township Pickers */}
           <div className="flex flex-wrap items-center gap-3">
@@ -1175,13 +1175,16 @@ export function TownshipEntryForm({
                 errorCount={validation.errorRowCount}
               />
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                  isOnline
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                    : 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300'
-                }`}
+                className={`inline-flex items-center gap-1 text-xs font-medium ${isOnline
+                    ? 'text-slate-600 dark:text-slate-400'
+                    : 'rounded-md border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300'
+                  }`}
               >
-                {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                {isOnline ? (
+                  <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" />
+                )}
                 {isOnline ? 'Online' : 'Offline Mode'}
               </span>
               {lastLocalSaved && !isLocked && (
@@ -1235,9 +1238,9 @@ export function TownshipEntryForm({
                   type="button"
                   onClick={() => handleSave('draft')}
                   disabled={savingMode !== null}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
-                  <Save className="h-4 w-4" />
+                  <Save className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                   <span>
                     {savingMode === 'draft' ? 'သိမ်းနေသည်...' : 'မူကြမ်းသိမ်းမည် (Save Draft)'}
                   </span>
@@ -1402,13 +1405,12 @@ export function TownshipEntryForm({
           <div
             role={toast.type === 'error' ? 'alert' : 'status'}
             aria-live="polite"
-            className={`mt-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${
-              toast.type === 'success'
+            className={`mt-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${toast.type === 'success'
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
                 : toast.type === 'error'
                   ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200'
                   : 'border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200'
-            }`}
+              }`}
           >
             {toast.type === 'success' ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1422,72 +1424,100 @@ export function TownshipEntryForm({
         )}
       </div>
 
-      {/* ==================== REAL-TIME VALIDATION MISMATCH SUMMARY ==================== */}
-      {!validation.isValid && (
-        <div className="rounded-xl border border-red-300 bg-red-50/80 p-4 dark:border-red-800/80 dark:bg-red-950/40">
-          <div className="flex items-center gap-2 text-sm font-bold text-red-800 dark:text-red-300">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>
-              စစ်ဆေးရန်ရှိသည် — စာရင်းကြောင်း ({validation.errorRowCount}) ကြောင်းတွင်
-              ကိန်းဂဏန်းကွာဟမှု တွေ့ရှိပါသည်
-            </span>
-          </div>
-          <ul className="mt-2.5 space-y-1.5 text-xs text-red-800 dark:text-red-200">
-            {validation.rowResults.map((res, idx) => {
-              if (res.isValid) return null;
-              return (
-                <li key={entries[idx]?.clientKey || idx} className="leading-relaxed">
-                  <span className="font-bold">
-                    အမှတ်စဉ် ({idx + 1}) [{getLocationLabel(entries[idx])}]:
-                  </span>{' '}
-                  {res.issues.map((iss) => iss.message).join(' • ')}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      {/* ==================== SOFT ANOMALY / TYPO WARNINGS SUMMARY (NON-BLOCKING) ==================== */}
-      {anomalies.warningCount > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50/90 dark:border-amber-800/80 dark:bg-amber-950/40">
+      {/* ==================== COMPACT UNIFIED VALIDATION & WARNING STRIP ==================== */}
+      {(!validation.isValid || anomalies.warningCount > 0) && (
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0c1322]">
           <button
             type="button"
-            onClick={() => setAmberSummaryOpen((v) => !v)}
-            className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+            onClick={() => setIssuesDrawerOpen((v) => !v)}
+            aria-expanded={issuesDrawerOpen}
+            className="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-900/60"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-200">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                သတိပြုရန် ({anomalies.warningCount}) ချက် — ပုံမှန်မဟုတ်သော ဂဏန်း/ထပ်နေသော
-                တည်နေရာ စစ်ဆေးရန် (Submit တင်ခြင်းကို မပိတ်ပါ)
+            <div className="flex flex-wrap items-center gap-2">
+              {!validation.isValid && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  စစ်ဆေးရန် ({validation.errorRowCount} ကြောင်း)
+                </span>
+              )}
+              {anomalies.warningCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  သတိပြုရန် ({anomalies.warningCount} ချက်)
+                </span>
+              )}
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {!validation.isValid
+                  ? 'ကိန်းဂဏန်းကွာဟမှုရှိနေသည် — အသေးစိတ်ကြည့်ရန် နှိပ်ပါ'
+                  : 'Submit တင်ခြင်းကို မပိတ်ပါ — အသေးစိတ်ကြည့်ရန် နှိပ်ပါ'}
               </span>
             </div>
-            {amberSummaryOpen ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
-            ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
-            )}
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span>{issuesDrawerOpen ? 'ပိတ်ရန်' : 'အသေးစိတ်ကြည့်ရန်'}</span>
+              {issuesDrawerOpen ? (
+                <ChevronUp className="h-4 w-4 shrink-0" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0" />
+              )}
+            </span>
           </button>
-          {amberSummaryOpen && (
-            <ul className="space-y-1.5 border-t border-amber-200/80 px-4 py-3 text-xs text-amber-950 dark:border-amber-800/60 dark:text-amber-100">
-              {anomalies.allWarnings.map((w, i) => (
-                <li key={`${w.code}-${w.rowIndex ?? 'rep'}-${i}`} className="leading-relaxed">
-                  {w.scope === 'row' && typeof w.rowIndex === 'number' ? (
-                    <>
-                      <span className="font-bold">
-                        အမှတ်စဉ် ({w.rowIndex + 1}) [{getLocationLabel(entries[w.rowIndex])}]:
-                      </span>{' '}
-                      {w.message}
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-bold">နေ့စဉ်စုစုပေါင်း သတိပေးချက်:</span> {w.message}
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
+
+          {issuesDrawerOpen && (
+            <div className="max-h-48 space-y-2.5 overflow-y-auto border-t border-slate-200 px-3.5 py-2.5 text-xs dark:border-slate-800">
+              {!validation.isValid && (
+                <div className="space-y-1">
+                  <div className="font-semibold text-red-700 dark:text-red-300">
+                    ကိန်းဂဏန်းကွာဟမှု စစ်ဆေးရန် ({validation.errorRowCount} ကြောင်း)
+                  </div>
+                  <ul className="space-y-1 text-red-700/90 dark:text-red-200">
+                    {validation.rowResults.map((res, idx) => {
+                      if (res.isValid) return null;
+                      return (
+                        <li key={entries[idx]?.clientKey || idx} className="leading-relaxed">
+                          <span className="font-semibold">
+                            အမှတ်စဉ် ({idx + 1}) [{getLocationLabel(entries[idx])}]:
+                          </span>{' '}
+                          {res.issues.map((iss) => iss.message).join(' • ')}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {anomalies.warningCount > 0 && (
+                <div
+                  className={
+                    !validation.isValid
+                      ? 'space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800/80'
+                      : 'space-y-1'
+                  }
+                >
+                  <div className="font-semibold text-amber-800 dark:text-amber-300">
+                    သတိပြုရန် ({anomalies.warningCount} ချက် — Submit တင်ခြင်းကို မပိတ်ပါ)
+                  </div>
+                  <ul className="space-y-1 text-amber-900/90 dark:text-amber-100">
+                    {anomalies.allWarnings.map((w, i) => (
+                      <li key={`${w.code}-${w.rowIndex ?? 'rep'}-${i}`} className="leading-relaxed">
+                        {w.scope === 'row' && typeof w.rowIndex === 'number' ? (
+                          <>
+                            <span className="font-semibold">
+                              အမှတ်စဉ် ({w.rowIndex + 1}) [{getLocationLabel(entries[w.rowIndex])}]:
+                            </span>{' '}
+                            {w.message}
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-semibold">နေ့စဉ်စုစုပေါင်း သတိပေးချက်:</span>{' '}
+                            {w.message}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -1504,7 +1534,7 @@ export function TownshipEntryForm({
       )}
 
       {/* ==================== SECTION 1: POPULATION, AGE & RELIGION ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-navy-700 px-4 py-3 text-white dark:border-slate-800">
           <div>
             <h2 className="text-sm font-bold">
@@ -1565,22 +1595,40 @@ export function TownshipEntryForm({
                 <th rowSpan={2} className="w-32 border border-slate-300 px-2 py-2 text-left dark:border-slate-700">
                   ကျေးရွာ
                 </th>
-                <th rowSpan={2} className="w-16 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                <th
+                  rowSpan={2}
+                  className="w-16 border border-slate-300 border-r-2 border-r-slate-300 px-2 py-2 text-center dark:border-slate-700 dark:border-r-slate-600"
+                >
                   အထစ
                 </th>
-                <th colSpan={3} className="border border-slate-300 bg-navy-100/70 px-2 py-1.5 text-center font-bold dark:border-slate-700 dark:bg-navy-900/50">
+                <th
+                  colSpan={3}
+                  className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-2 py-1.5 text-center font-bold text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50 dark:text-blue-100"
+                >
                   လူဦးရေပေါင်း
                 </th>
-                <th colSpan={3} className="border border-slate-300 px-2 py-1.5 text-center font-bold dark:border-slate-700">
+                <th
+                  colSpan={3}
+                  className="border border-slate-300 border-r-2 border-r-slate-300 px-2 py-1.5 text-center font-bold dark:border-slate-700 dark:border-r-slate-600"
+                >
                   ၁၆ နှစ်အောက်
                 </th>
-                <th colSpan={3} className="border border-slate-300 px-2 py-1.5 text-center font-bold dark:border-slate-700">
+                <th
+                  colSpan={3}
+                  className="border border-slate-300 border-r-2 border-r-slate-300 px-2 py-1.5 text-center font-bold dark:border-slate-700 dark:border-r-slate-600"
+                >
                   ၁၆-၆၀ နှစ်ကြား
                 </th>
-                <th colSpan={3} className="border border-slate-300 px-2 py-1.5 text-center font-bold dark:border-slate-700">
+                <th
+                  colSpan={3}
+                  className="border border-slate-300 border-r-2 border-r-slate-300 px-2 py-1.5 text-center font-bold dark:border-slate-700 dark:border-r-slate-600"
+                >
                   ၆၀ နှစ်အထက်
                 </th>
-                <th colSpan={5} className="border border-slate-300 bg-navy-100/50 px-2 py-1.5 text-center font-bold dark:border-slate-700 dark:bg-navy-900/40">
+                <th
+                  colSpan={5}
+                  className="border border-slate-300 border-r-2 border-r-slate-300 bg-navy-100/50 px-2 py-1.5 text-center font-bold dark:border-slate-700 dark:border-r-slate-600 dark:bg-navy-900/40"
+                >
                   ကိုးကွယ်သည့်ဘာသာ (၅ မျိုး)
                 </th>
                 <th rowSpan={2} className="w-28 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
@@ -1598,25 +1646,35 @@ export function TownshipEntryForm({
               <tr className="bg-slate-100 text-[11px] font-semibold text-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ကျား</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">မ</th>
-                <th className="w-14 border border-slate-300 bg-navy-50 px-1 py-1.5 text-center font-bold dark:border-slate-700 dark:bg-navy-900/40">ပေါင်း</th>
+                <th className="w-16 border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-1 py-1.5 text-center font-bold text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50 dark:text-blue-100">
+                  ပေါင်း
+                </th>
 
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ကျား</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">မ</th>
-                <th className="w-14 border border-slate-300 bg-slate-200/60 px-1 py-1.5 text-center dark:border-slate-700 dark:bg-slate-700/40">ပေါင်း</th>
+                <th className="w-16 border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1 py-1.5 text-center font-bold text-slate-800 dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70 dark:text-slate-100">
+                  ပေါင်း
+                </th>
 
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ကျား</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">မ</th>
-                <th className="w-14 border border-slate-300 bg-slate-200/60 px-1 py-1.5 text-center dark:border-slate-700 dark:bg-slate-700/40">ပေါင်း</th>
+                <th className="w-16 border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1 py-1.5 text-center font-bold text-slate-800 dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70 dark:text-slate-100">
+                  ပေါင်း
+                </th>
 
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ကျား</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">မ</th>
-                <th className="w-14 border border-slate-300 bg-slate-200/60 px-1 py-1.5 text-center dark:border-slate-700 dark:bg-slate-700/40">ပေါင်း</th>
+                <th className="w-16 border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1 py-1.5 text-center font-bold text-slate-800 dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70 dark:text-slate-100">
+                  ပေါင်း
+                </th>
 
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ဗုဒ္ဓ</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ခရစ်ယာန်</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">အစ္စလာမ်</th>
                 <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">ဟိန္ဒူ</th>
-                <th className="w-14 border border-slate-300 px-1 py-1.5 text-center dark:border-slate-700">နတ်</th>
+                <th className="w-14 border border-slate-300 border-r-2 border-r-slate-300 px-1 py-1.5 text-center dark:border-slate-700 dark:border-r-slate-600">
+                  နတ်
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1635,25 +1693,24 @@ export function TownshipEntryForm({
                   colIdx: number;
                   label: string;
                 }> = [
-                  { field: 'rel_buddhist', colIdx: 13, label: 'ဗုဒ္ဓ' },
-                  { field: 'rel_christian', colIdx: 14, label: 'ခရစ်ယာန်' },
-                  { field: 'rel_islam', colIdx: 15, label: 'အစ္စလာမ်' },
-                  { field: 'rel_hindu', colIdx: 16, label: 'ဟိန္ဒူ' },
-                  { field: 'rel_animist', colIdx: 17, label: 'နတ်' },
-                ];
+                    { field: 'rel_buddhist', colIdx: 13, label: 'ဗုဒ္ဓ' },
+                    { field: 'rel_christian', colIdx: 14, label: 'ခရစ်ယာန်' },
+                    { field: 'rel_islam', colIdx: 15, label: 'အစ္စလာမ်' },
+                    { field: 'rel_hindu', colIdx: 16, label: 'ဟိန္ဒူ' },
+                    { field: 'rel_animist', colIdx: 17, label: 'နတ်' },
+                  ];
 
                 return (
                   <React.Fragment key={row.clientKey}>
                     <tr
-                      className={`transition ${
-                        !res.isValid
+                      className={`transition ${!res.isValid
                           ? 'bg-red-50/50 dark:bg-red-950/20'
                           : hasRowAnomalies
                             ? 'bg-amber-50/40 dark:bg-amber-950/15'
                             : idx % 2 === 1
                               ? 'bg-slate-50/60 dark:bg-slate-900/30'
                               : 'bg-white dark:bg-transparent'
-                      }`}
+                        }`}
                     >
                       <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold text-slate-600 tabular-nums dark:border-slate-700 dark:text-slate-300">
                         {idx + 1}
@@ -1716,7 +1773,7 @@ export function TownshipEntryForm({
                           className="cell-input-text"
                         />
                       </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
+                      <td className="border border-slate-300 border-r-2 border-r-slate-300 p-1 dark:border-slate-700 dark:border-r-slate-600">
                         <MyanmarNumericInput
                           disabled={isLocked}
                           value={row.households}
@@ -1751,8 +1808,14 @@ export function TownshipEntryForm({
                           onKeyDown={handleSection1KeyDown}
                         />
                       </td>
-                      <td className="border border-slate-300 bg-navy-50/70 px-2 py-1.5 text-right font-bold text-navy-900 tabular-nums dark:border-slate-700 dark:bg-navy-900/40 dark:text-navy-100">
-                        {formatNumber(res.popTotal)}
+                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50">
+                        {res.popTotal > 0 ? (
+                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-navy-700/10 px-2 py-0.5 text-sm font-bold text-blue-900 dark:bg-blue-800/60 dark:text-blue-100">
+                            {formatNumber(res.popTotal)}
+                          </span>
+                        ) : (
+                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                        )}
                       </td>
 
                       {/* U16 */}
@@ -1778,8 +1841,14 @@ export function TownshipEntryForm({
                           onKeyDown={handleSection1KeyDown}
                         />
                       </td>
-                      <td className="border border-slate-300 bg-slate-100/80 px-2 py-1.5 text-right font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-800/60">
-                        {formatNumber(u16Total)}
+                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70">
+                        {u16Total > 0 ? (
+                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
+                            {formatNumber(u16Total)}
+                          </span>
+                        ) : (
+                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                        )}
                       </td>
 
                       {/* 16-60 */}
@@ -1805,8 +1874,14 @@ export function TownshipEntryForm({
                           onKeyDown={handleSection1KeyDown}
                         />
                       </td>
-                      <td className="border border-slate-300 bg-slate-100/80 px-2 py-1.5 text-right font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-800/60">
-                        {formatNumber(a1660Total)}
+                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70">
+                        {a1660Total > 0 ? (
+                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
+                            {formatNumber(a1660Total)}
+                          </span>
+                        ) : (
+                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                        )}
                       </td>
 
                       {/* Over 60 */}
@@ -1832,20 +1907,30 @@ export function TownshipEntryForm({
                           onKeyDown={handleSection1KeyDown}
                         />
                       </td>
-                      <td className="border border-slate-300 bg-slate-100/80 px-2 py-1.5 text-right font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-800/60">
-                        {formatNumber(o60Total)}
+                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70">
+                        {o60Total > 0 ? (
+                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
+                            {formatNumber(o60Total)}
+                          </span>
+                        ) : (
+                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                        )}
                       </td>
 
                       {/* 5 Religions with Quick Fill Remainder (+X ဖြည့်) */}
-                      {religionCols.map(({ field, colIdx, label }) => {
+                      {religionCols.map(({ field, colIdx, label }, relIndex) => {
                         const isFocused =
                           focusedRelCell?.rowIdx === idx && focusedRelCell?.field === field;
                         const showQuickFill =
                           !isLocked && isFocused && res.popTotal > 0 && relRemaining > 0;
+                        const isLastReligion = relIndex === religionCols.length - 1;
                         return (
                           <td
                             key={field}
-                            className="relative border border-slate-300 p-1 dark:border-slate-700"
+                            className={`relative border border-slate-300 p-1 dark:border-slate-700 ${isLastReligion
+                                ? 'border-r-2 border-r-slate-300 dark:border-r-slate-600'
+                                : ''
+                              }`}
                           >
                             {showQuickFill && (
                               <button
@@ -2006,11 +2091,11 @@ export function TownshipEntryForm({
 
             {/* Section 1 Total Row */}
             <tfoot>
-              <tr className="bg-navy-50 font-bold text-navy-900 tabular-nums dark:bg-navy-900/60 dark:text-white">
+              <tr className="border-t-2 border-t-slate-400 bg-slate-200/70 font-bold text-slate-900 tabular-nums dark:border-t-slate-500 dark:bg-slate-800 dark:text-white">
                 <td colSpan={5} className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">
                   စုစုပေါင်း (Total — {entries.length} ကြောင်း)
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 px-2 py-2 text-right dark:border-slate-700 dark:border-r-slate-600">
                   {formatNumber(totals.households)}
                 </td>
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
@@ -2019,8 +2104,14 @@ export function TownshipEntryForm({
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.pop_female)}
                 </td>
-                <td className="border border-slate-300 bg-navy-100/80 px-2 py-2 text-right dark:border-slate-700 dark:bg-navy-800/70">
-                  {formatNumber(totals.pop_total)}
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/80 px-1.5 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/70">
+                  {totals.pop_total > 0 ? (
+                    <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-navy-700/15 px-2 py-0.5 text-sm font-bold text-blue-950 dark:bg-blue-800/80 dark:text-blue-50">
+                      {formatNumber(totals.pop_total)}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                  )}
                 </td>
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.u16_male)}
@@ -2028,8 +2119,14 @@ export function TownshipEntryForm({
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.u16_female)}
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
-                  {formatNumber(totals.u16_male + totals.u16_female)}
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-200/90 px-1.5 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-700/80">
+                  {totals.u16_male + totals.u16_female > 0 ? (
+                    <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-300/80 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-600 dark:text-white">
+                      {formatNumber(totals.u16_male + totals.u16_female)}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                  )}
                 </td>
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.a16_60_male)}
@@ -2037,8 +2134,14 @@ export function TownshipEntryForm({
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.a16_60_female)}
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
-                  {formatNumber(totals.a16_60_male + totals.a16_60_female)}
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-200/90 px-1.5 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-700/80">
+                  {totals.a16_60_male + totals.a16_60_female > 0 ? (
+                    <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-300/80 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-600 dark:text-white">
+                      {formatNumber(totals.a16_60_male + totals.a16_60_female)}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                  )}
                 </td>
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.o60_male)}
@@ -2046,8 +2149,14 @@ export function TownshipEntryForm({
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.o60_female)}
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
-                  {formatNumber(totals.o60_male + totals.o60_female)}
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-200/90 px-1.5 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-700/80">
+                  {totals.o60_male + totals.o60_female > 0 ? (
+                    <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-300/80 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-600 dark:text-white">
+                      {formatNumber(totals.o60_male + totals.o60_female)}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                  )}
                 </td>
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.rel_buddhist)}
@@ -2061,7 +2170,7 @@ export function TownshipEntryForm({
                 <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
                   {formatNumber(totals.rel_hindu)}
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 px-2 py-2 text-right dark:border-slate-700 dark:border-r-slate-600">
                   {formatNumber(totals.rel_animist)}
                 </td>
                 <td colSpan={isLocked ? 2 : 3} className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
@@ -2074,7 +2183,7 @@ export function TownshipEntryForm({
       </section>
 
       {/* ==================== SECTION 2: ETHNICITY MATRIX ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-navy-700 px-4 py-3 text-white dark:border-slate-800">
           <div>
             <h2 className="text-sm font-bold">
@@ -2101,22 +2210,20 @@ export function TownshipEntryForm({
               <button
                 type="button"
                 onClick={() => setEthViewMode('compact')}
-                className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                  ethViewMode === 'compact'
+                className={`rounded-md px-2.5 py-1 font-semibold transition ${ethViewMode === 'compact'
                     ? 'bg-white text-navy-900 shadow-sm'
                     : 'text-navy-100 hover:text-white'
-                }`}
+                  }`}
               >
                 Compact ({visibleEthnicities.length})
               </button>
               <button
                 type="button"
                 onClick={() => setEthViewMode('full')}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
-                  ethViewMode === 'full'
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${ethViewMode === 'full'
                     ? 'bg-white text-navy-900 shadow-sm'
                     : 'text-navy-100 hover:text-white'
-                }`}
+                  }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
                 <span>လူမျိုး ၅၀ စလုံး</span>
@@ -2224,10 +2331,10 @@ export function TownshipEntryForm({
                 <th className="min-w-[160px] border border-slate-300 bg-navy-50 px-2.5 py-2 text-left dark:border-slate-700 dark:bg-slate-800">
                   ရပ်ကွက် / အုပ်စု / ကျေးရွာ
                 </th>
-                <th className="min-w-[82px] border border-slate-300 bg-navy-100/80 px-2 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/50">
+                <th className="min-w-[82px] border border-slate-300 bg-slate-100 px-2 py-2 text-center font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100">
                   ရှိရမည့် လူဦးရေ
                 </th>
-                <th className="min-w-[86px] border border-slate-300 bg-navy-100/80 px-2 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/50">
+                <th className="min-w-[92px] border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-2 py-2 text-center font-bold text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50 dark:text-blue-100">
                   လူမျိုးပေါင်း
                 </th>
                 {visibleEthnicities.map((eth) => {
@@ -2235,9 +2342,8 @@ export function TownshipEntryForm({
                   return (
                     <th
                       key={eth}
-                      className={`min-w-[76px] border border-slate-300 px-1.5 py-2 text-center font-semibold dark:border-slate-700 ${
-                        isPinned ? 'bg-amber-50/70 dark:bg-amber-950/30' : ''
-                      }`}
+                      className={`min-w-[76px] border border-slate-300 px-1.5 py-2 text-center font-semibold dark:border-slate-700 ${isPinned ? 'bg-amber-50/70 dark:bg-amber-950/30' : ''
+                        }`}
                     >
                       <span className="inline-flex items-center justify-center gap-0.5">
                         {isPinned && (
@@ -2276,7 +2382,7 @@ export function TownshipEntryForm({
                     <td className="sticky left-0 z-10 border border-slate-300 bg-inherit px-2 py-1.5 text-center font-semibold tabular-nums dark:border-slate-700">
                       {idx + 1}
                     </td>
-                    <td className="sticky left-10 z-10 border border-slate-300 bg-white px-2.5 py-1.5 text-left font-semibold text-navy-800 dark:border-slate-700 dark:bg-[#111b2e] dark:text-navy-200">
+                    <td className="sticky left-10 z-10 border border-slate-300 bg-white px-2.5 py-1.5 text-left font-semibold text-navy-800 dark:border-slate-700 dark:bg-[#0c1322] dark:text-navy-200">
                       <span className="line-clamp-1">
                         {(row.entry_township || '').trim() || townshipName}
                       </span>
@@ -2286,25 +2392,39 @@ export function TownshipEntryForm({
                         {[row.ward, row.village_tract, row.village].filter(Boolean).join(' / ') || '-'}
                       </span>
                     </td>
-                    <td className="border border-slate-300 bg-navy-50/60 px-2 py-1.5 text-right font-bold tabular-nums dark:border-slate-700 dark:bg-navy-900/40">
-                      {formatNumber(res.popTotal)}
+                    <td className="border border-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:bg-slate-800/70">
+                      {res.popTotal > 0 ? (
+                        <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
+                          {formatNumber(res.popTotal)}
+                        </span>
+                      ) : (
+                        <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                      )}
                     </td>
                     <td
-                      className={`border border-slate-300 px-2 py-1.5 text-right font-bold tabular-nums dark:border-slate-700 ${
-                        ethMatch
-                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                          : 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300'
-                      }`}
+                      className={`border border-slate-300 border-r-2 border-r-slate-300 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 ${ethMatch
+                          ? 'bg-blue-100/60 dark:bg-blue-950/50'
+                          : 'bg-red-100/80 dark:bg-red-950/60'
+                        }`}
                     >
-                      <div className="flex flex-col items-end gap-0.5">
-                        <span>
-                          {formatNumber(ethSum)}
-                          {!ethMatch && (
-                            <span className="ml-1 text-[10px]">
-                              ({diff > 0 ? `+${diff}` : diff})
-                            </span>
-                          )}
-                        </span>
+                      <div className="flex flex-col items-center gap-0.5">
+                        {ethSum > 0 || !ethMatch ? (
+                          <span
+                            className={`inline-flex min-w-[2rem] items-center justify-center rounded-full px-2 py-0.5 text-sm font-bold ${ethMatch
+                                ? 'bg-navy-700/10 text-blue-900 dark:bg-blue-800/60 dark:text-blue-100'
+                                : 'bg-red-200/90 text-red-900 dark:bg-red-900/80 dark:text-red-100'
+                              }`}
+                          >
+                            {formatNumber(ethSum)}
+                            {!ethMatch && (
+                              <span className="ml-1 text-[10px]">
+                                ({diff > 0 ? `+${diff}` : diff})
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                        )}
                         {!isLocked && res.popTotal > 0 && ethRemaining > 0 && defaultFillEth && (
                           <button
                             type="button"
@@ -2375,15 +2495,27 @@ export function TownshipEntryForm({
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-navy-50 font-bold text-navy-900 tabular-nums dark:bg-navy-900/60 dark:text-white">
-                <td colSpan={3} className="sticky left-0 z-10 border border-slate-300 bg-navy-50 px-3 py-2 text-center dark:border-slate-700 dark:bg-navy-900">
+              <tr className="border-t-2 border-t-slate-400 bg-slate-200/70 font-bold text-slate-900 tabular-nums dark:border-t-slate-500 dark:bg-slate-800 dark:text-white">
+                <td colSpan={3} className="sticky left-0 z-10 border border-slate-300 bg-slate-200 px-3 py-2 text-center dark:border-slate-700 dark:bg-slate-800">
                   စုစုပေါင်း (Total)
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
-                  {formatNumber(totals.pop_total)}
+                <td className="border border-slate-300 bg-slate-200/90 px-1.5 py-2 text-center dark:border-slate-700 dark:bg-slate-700/80">
+                  {totals.pop_total > 0 ? (
+                    <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-300/80 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-600 dark:text-white">
+                      {formatNumber(totals.pop_total)}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                  )}
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
-                  {formatNumber(sumEthnicities(totals.ethnicities))}
+                <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/80 px-1.5 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/70">
+                  {sumEthnicities(totals.ethnicities) > 0 ? (
+                    <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-navy-700/15 px-2 py-0.5 text-sm font-bold text-blue-950 dark:bg-blue-800/80 dark:text-blue-50">
+                      {formatNumber(sumEthnicities(totals.ethnicities))}
+                    </span>
+                  ) : (
+                    <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                  )}
                 </td>
                 {visibleEthnicities.map((eth) => (
                   <td key={eth} className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
@@ -2397,7 +2529,7 @@ export function TownshipEntryForm({
       </section>
 
       {/* ==================== SECTION 3: SMART CARD & FEE COLLECTION ==================== */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="border-b border-slate-200 bg-navy-700 px-4 py-3 text-white dark:border-slate-800">
           <h2 className="text-sm font-bold">
             အပိုင်း (၃) — Smart Card ထုတ်ပေးမှုနှင့် ကောက်ခံရရှိငွေစာရင်း (MMK)
@@ -2465,6 +2597,7 @@ export function TownshipEntryForm({
                   </td>
                   <td className="border border-slate-300 p-1.5 dark:border-slate-700">
                     <MyanmarNumericInput
+                      stepperMode="full"
                       disabled={isLocked}
                       value={scMale}
                       onValueChange={setScMale}
@@ -2473,6 +2606,7 @@ export function TownshipEntryForm({
                   </td>
                   <td className="border border-slate-300 p-1.5 dark:border-slate-700">
                     <MyanmarNumericInput
+                      stepperMode="full"
                       disabled={isLocked}
                       value={scFemale}
                       onValueChange={setScFemale}
@@ -2502,6 +2636,7 @@ export function TownshipEntryForm({
                   </td>
                   <td className="border border-slate-300 p-1.5 dark:border-slate-700">
                     <MyanmarNumericInput
+                      stepperMode="full"
                       disabled={isLocked}
                       value={hhBagQty}
                       onValueChange={setHhBagQty}
@@ -2528,6 +2663,7 @@ export function TownshipEntryForm({
                   </td>
                   <td className="border border-slate-300 p-1.5 dark:border-slate-700">
                     <MyanmarNumericInput
+                      stepperMode="full"
                       disabled={isLocked}
                       value={scBagQty}
                       onValueChange={setScBagQty}
@@ -2622,7 +2758,7 @@ export function TownshipEntryForm({
           aria-label="ယခင်ရက်စွဲမှ ရပ်ကွက်/ရွာအမည်များ ပြန်ကူးမည်"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-[#0c1322]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 ယခင်ရက်စွဲမှ ရပ်ကွက်/ရွာအမည်များ ပြန်ကူးမည်
@@ -2692,7 +2828,7 @@ export function TownshipEntryForm({
           aria-label="စာရင်းဗားရှင်း ကွဲလွဲမှု သတိပေးချက်"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-xl border-2 border-red-300 bg-white p-5 shadow-2xl dark:border-red-800 dark:bg-[#111b2e]">
+          <div className="w-full max-w-md rounded-xl border-2 border-red-300 bg-white p-5 shadow-2xl dark:border-red-800 dark:bg-[#0c1322]">
             <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3 dark:border-slate-700">
               <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -2738,7 +2874,7 @@ export function TownshipEntryForm({
           aria-label="အသုံးများလူမျိုး Pin ပြင်မည်"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
         >
-          <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#111b2e]">
+          <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#0c1322]">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-700">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
@@ -2806,11 +2942,10 @@ export function TownshipEntryForm({
                       key={eth}
                       type="button"
                       onClick={() => togglePinnedEthnicity(eth)}
-                      className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition ${
-                        isPinned
+                      className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition ${isPinned
                           ? 'border-amber-400 bg-amber-50 text-amber-950 dark:border-amber-600 dark:bg-amber-950/50 dark:text-amber-100'
                           : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                      }`}
+                        }`}
                     >
                       <span className="truncate">{eth}</span>
                       {isPinned ? (
@@ -2854,7 +2989,7 @@ export function TownshipEntryForm({
 
       {/* Sticky Bottom Action Bar for Fast Daily Entry (eliminates scrolling back to top) */}
       {!isLocked && (
-        <div className="sticky bottom-3 z-20 mt-4 rounded-xl border border-slate-300/90 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm print:hidden dark:border-slate-700 dark:bg-[#111b2e]/95">
+        <div className="sticky bottom-3 z-20 mt-4 rounded-xl border border-slate-300/90 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm print:hidden dark:border-slate-700 dark:bg-[#0c1322]/95">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
               <ValidationBadge
@@ -2883,9 +3018,9 @@ export function TownshipEntryForm({
                 type="button"
                 onClick={() => handleSave('draft')}
                 disabled={savingMode !== null}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <Save className="h-3.5 w-3.5" />
+                <Save className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 <span>{savingMode === 'draft' ? 'သိမ်းနေသည်...' : 'မူကြမ်းသိမ်းမည်'}</span>
               </button>
               <button

@@ -71,7 +71,7 @@ export function HqFeeSettingsClient({ profile }: { profile: Profile }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-10">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111b2e]">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-50 text-navy-700 dark:bg-navy-900/60 dark:text-navy-200">
             <Settings className="h-5 w-5" />
