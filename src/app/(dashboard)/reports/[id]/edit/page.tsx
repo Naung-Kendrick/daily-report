@@ -6,8 +6,10 @@ import {
   createServerSupabaseClient,
   getCurrentUserAndProfile,
   isServerSupabaseConfigured,
+  isValidUuid,
+  mapServerPopulationEntries,
 } from '@/lib/supabase/server';
-import type { DailyReportWithEntries, PopulationEntry } from '@/types/report';
+import type { DailyReportWithEntries } from '@/types/report';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +28,8 @@ export default async function EditReportPage({
     return <PreviewReportClient id={id} mode="edit" profile={session.profile} />;
   }
 
+  if (!isValidUuid(id)) notFound();
+
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from('daily_reports')
@@ -40,38 +44,22 @@ export default async function EditReportPage({
 
   if (error || !data) notFound();
 
-  const entries: PopulationEntry[] = ((data.population_entries as Record<string, unknown>[]) || [])
-    .sort((a, b) => Number(a.row_order ?? 0) - Number(b.row_order ?? 0))
-    .map((r, idx) => ({
-      id: String(r.id),
-      clientKey: String(r.id || `entry-${idx}`),
-      daily_report_id: String(r.daily_report_id),
-      row_order: Number(r.row_order ?? idx),
-      ward: String(r.ward ?? ''),
-      village_tract: String(r.village_tract ?? ''),
-      village: String(r.village ?? ''),
-      households: Number(r.households ?? 0),
-      pop_male: Number(r.pop_male ?? 0),
-      pop_female: Number(r.pop_female ?? 0),
-      pop_total: Number(r.pop_total ?? 0),
-      u16_male: Number(r.u16_male ?? 0),
-      u16_female: Number(r.u16_female ?? 0),
-      a16_60_male: Number(r.a16_60_male ?? 0),
-      a16_60_female: Number(r.a16_60_female ?? 0),
-      o60_male: Number(r.o60_male ?? 0),
-      o60_female: Number(r.o60_female ?? 0),
-      rel_buddhist: Number(r.rel_buddhist ?? 0),
-      rel_christian: Number(r.rel_christian ?? 0),
-      rel_islam: Number(r.rel_islam ?? 0),
-      rel_hindu: Number(r.rel_hindu ?? 0),
-      rel_animist: Number(r.rel_animist ?? 0),
-      ethnicities: (r.ethnicities as Record<string, number>) || {},
-      remarks: String(r.remarks ?? ''),
-    }));
+  // Defense-in-depth ownership & edit-lock enforcement alongside Supabase RLS
+  if (session.profile.role === 'township_user') {
+    if (data.township_name !== session.profile.township_name) {
+      notFound();
+    }
+    if (data.status === 'submitted' || data.status === 'approved') {
+      redirect(`/reports/${id}`);
+    }
+  }
 
   const report: DailyReportWithEntries = {
     ...(data as Omit<DailyReportWithEntries, 'population_entries'>),
-    population_entries: entries,
+    population_entries: mapServerPopulationEntries(
+      data.population_entries,
+      String(data.township_name ?? '')
+    ),
   };
 
   return (

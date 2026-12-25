@@ -98,15 +98,7 @@
   }
 }
 
-/* Reusable semantic surfaces & button primitives */
-.surface-card {
-  @apply rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800/80 dark:bg-[#0c1322];
-}
-
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-navy-500 dark:hover:bg-navy-600;
-}
-
+/* Reusable secondary button primitive */
 .btn-secondary {
   @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-700 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:bg-slate-800/80;
 }
@@ -123,11 +115,7 @@
   font-family: var(--font-myanmar) !important;
 }
 
-/* Dense numeric table input styling */
-.cell-input {
-  @apply w-full rounded border border-slate-300 bg-white px-1.5 py-1 text-right text-xs font-medium text-slate-900 tabular-nums transition focus:border-navy-600 focus:outline-none focus:ring-1 focus:ring-navy-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-navy-400;
-}
-
+/* Dense table text input styling */
 .cell-input-text {
   @apply w-full rounded border border-slate-300 bg-white px-2 py-1 text-left text-xs text-slate-900 transition focus:border-navy-600 focus:outline-none focus:ring-1 focus:ring-navy-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-navy-400;
 }
@@ -136,32 +124,6 @@
 .table-scroll::-webkit-scrollbar {
   height: 8px;
   width: 8px;
-}
-
-/* Hierarchy-based staggered hero entrance animation (60fps GPU-composited) */
-@keyframes heroReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.hero-reveal {
-  opacity: 0;
-  animation: heroReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: opacity, transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-reveal {
-    opacity: 1;
-    animation: none;
-    transform: none;
-  }
 }
 
 .table-scroll::-webkit-scrollbar-track {

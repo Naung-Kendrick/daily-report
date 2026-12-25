@@ -203,7 +203,7 @@ export function MissingTrackerClient() {
               onChange={(e) =>
                 setSelectedMonth(e.target.value === 'all' ? 'all' : Number(e.target.value))
               }
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold dark:border-slate-700 dark:bg-slate-900"
+              className="h-9 rounded-lg border border-slate-300 bg-white px-3 font-semibold dark:border-slate-700 dark:bg-slate-900"
             >
               <option value="all">တစ်နှစ်လုံး (All Months)</option>
               {MONTH_NAMES_MM.map((lbl, idx) => (
@@ -216,7 +216,7 @@ export function MissingTrackerClient() {
             <select
               value={selectedTownship}
               onChange={(e) => setSelectedTownship(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold dark:border-slate-700 dark:bg-slate-900"
+              className="h-9 rounded-lg border border-slate-300 bg-white px-3 font-semibold dark:border-slate-700 dark:bg-slate-900"
             >
               <option value="all">မြို့နယ်အားလုံး (All 7)</option>
               {OFFICIAL_TOWNSHIPS.map((tw) => (
@@ -230,7 +230,7 @@ export function MissingTrackerClient() {
               type="button"
               onClick={loadYearData}
               disabled={loading}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -240,9 +240,9 @@ export function MissingTrackerClient() {
               type="button"
               onClick={handleExport}
               disabled={exporting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-navy-700 px-3.5 font-semibold text-white shadow-sm transition-colors hover:bg-navy-800 disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
               <span>{exporting ? 'Exporting...' : 'Export Missing Log (.xlsx)'}</span>
             </button>
           </div>

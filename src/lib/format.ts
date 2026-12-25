@@ -11,10 +11,6 @@ export function formatNumber(value: number | null | undefined): string {
   return num.toLocaleString('en-US');
 }
 
-export function formatMmk(value: number | null | undefined): string {
-  return `${formatNumber(value)} ကျပ်`;
-}
-
 export function formatDateDDMMYYYY(isoDate: string): string {
   return formatDisplayDateDDMMYYYY(isoDate);
 }

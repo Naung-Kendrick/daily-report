@@ -169,7 +169,7 @@ export function HistoryArchiveClient({
         {!isViewer && (
           <Link
             href="/township/entry"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-navy-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-800"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-navy-700 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-navy-800 dark:bg-navy-600 dark:hover:bg-navy-500"
           >
             <span>+ နေ့စဉ်စာရင်းအသစ် ထည့်မည်</span>
           </Link>
@@ -187,7 +187,7 @@ export function HistoryArchiveClient({
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
             />
           </div>
 
@@ -199,7 +199,7 @@ export function HistoryArchiveClient({
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
             />
           </div>
 
@@ -211,7 +211,7 @@ export function HistoryArchiveClient({
               value={township}
               disabled={!canSeeAllTownships}
               onChange={(e) => setTownship(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
             >
               {canSeeAllTownships && <option value="all">မြို့နယ်အားလုံး (All 7)</option>}
               {OFFICIAL_TOWNSHIPS.map((tw) => (
@@ -229,7 +229,7 @@ export function HistoryArchiveClient({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as ReportStatus | 'all')}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
             >
               <option value="all">အားလုံး (All)</option>
               <option value="draft">မူကြမ်း (Draft)</option>

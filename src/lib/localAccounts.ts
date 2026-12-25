@@ -140,10 +140,14 @@ export function findLocalTestAccount(email: string | undefined | null): LocalTes
 
 export function setLocalAccountCookie(email: string): void {
   if (typeof document === 'undefined') return;
-  document.cookie = `${LOCAL_ACCOUNT_COOKIE}=${encodeURIComponent(email)}; path=/; max-age=86400; SameSite=Lax`;
+  const secureAttr =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${LOCAL_ACCOUNT_COOKIE}=${encodeURIComponent(email)}; path=/; max-age=86400; SameSite=Lax${secureAttr}`;
 }
 
 export function clearLocalAccountCookie(): void {
   if (typeof document === 'undefined') return;
-  document.cookie = `${LOCAL_ACCOUNT_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+  const secureAttr =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${LOCAL_ACCOUNT_COOKIE}=; path=/; max-age=0; SameSite=Lax${secureAttr}`;
 }

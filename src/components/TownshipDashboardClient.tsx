@@ -277,7 +277,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
                 <select
                   value={townshipName}
                   onChange={(e) => setTownshipName(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
                   {OFFICIAL_TOWNSHIPS.map((tw) => (
                     <option key={tw} value={tw}>
@@ -291,7 +291,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
                 type="button"
                 onClick={loadData}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
@@ -301,9 +301,9 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
                 type="button"
                 onClick={handleExportPdf}
                 disabled={exportingPdf || loading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                <FileDown className="h-3.5 w-3.5" />
+                <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
                 <span>{exportingPdf ? 'Generating...' : 'PDF (.pdf)'}</span>
               </button>
 
@@ -311,9 +311,9 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
                 type="button"
                 onClick={handleExportExcel}
                 disabled={exportingExcel || loading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-navy-700 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-navy-800 disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
                 <span>{exportingExcel ? 'Exporting...' : 'Excel (.xlsx)'}</span>
               </button>
             </div>

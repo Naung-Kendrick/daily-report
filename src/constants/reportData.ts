@@ -1,19 +1,6 @@
 export const DEPARTMENT_NAME_MM =
   'တအာင်းပြည်အစိုးရ လူဝင်မှုကြီးကြပ်ရေးနှင့် မှတ်ပုံတင်စိစစ်ထုတ်ပေးရေးဌာန';
 
-export const DEPARTMENT_NAME_EN =
-  "Ta'ang Land Immigration & Registration Verification Department";
-
-export const TOWNSHIP_DIRECTORY = [
-  { name: 'နမ့်ဆန်မြို့နယ်', slug: 'Namhsan' },
-  { name: 'မန်တုံမြို့နယ်', slug: 'Manton' },
-  { name: 'နမ္မတူမြို့နယ်', slug: 'Namtu' },
-  { name: 'နမ့်ခမ်းမြို့နယ်', slug: 'Namkham' },
-  { name: 'မိုင်းဝီးမြို့နယ်', slug: 'Mongwee' },
-  { name: 'မိုင်းဘော်မြို့နယ်', slug: 'Mongbaw' },
-  { name: 'မိုင်းငေါ့မြို့နယ်', slug: 'Mongngawt' },
-] as const;
-
 export const OFFICIAL_TOWNSHIPS = [
   'နမ့်ဆန်မြို့နယ်',
   'မန်တုံမြို့နယ်',
@@ -55,8 +42,6 @@ export const DEFAULT_MASTER_TOWNSHIPS = [
     is_active: true,
   })),
 ] as const;
-
-export type OfficialTownship = (typeof OFFICIAL_TOWNSHIPS)[number];
 
 export const TOWNSHIP_NAME_TO_SLUG: Record<string, string> = {
   'နမ့်ဆန်မြို့နယ်': 'Namhsan',
@@ -162,11 +147,3 @@ export const STATUS_LABELS: Record<
   returned: { mm: 'ပြန်ပြင်ခိုင်းထား', en: 'Returned' },
   pending: { mm: 'မပေးပို့ရသေး', en: 'Pending' },
 };
-
-export const RELIGION_COLUMNS = [
-  { key: 'rel_buddhist', mm: 'ဗုဒ္ဓ', en: 'Buddhist' },
-  { key: 'rel_christian', mm: 'ခရစ်ယာန်', en: 'Christian' },
-  { key: 'rel_islam', mm: 'အစ္စလာမ်', en: 'Islam' },
-  { key: 'rel_hindu', mm: 'ဟိန္ဒူ', en: 'Hindu' },
-  { key: 'rel_animist', mm: 'နတ်', en: 'Animist' },
-] as const;

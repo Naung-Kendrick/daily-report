@@ -71,18 +71,6 @@ export function buildHqPeriodFilename(
 }
 
 /**
- * Backwards-compatible alias
- */
-export function buildHqRangeFilename(
-  fromDate: string,
-  toDate: string,
-  ext: ExportExt,
-  periodType: HqPeriodType = 'custom'
-): string {
-  return buildHqPeriodFilename(periodType, fromDate, toDate, ext);
-}
-
-/**
  * HQ Missing Submission Log filename:
  * HQ_MissingLog_{Year}_{MonthOrAll}.xlsx
  */

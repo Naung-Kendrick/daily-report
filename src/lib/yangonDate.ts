@@ -116,14 +116,6 @@ export function getYearRangeYMD(year: number): { from: string; to: string } {
   };
 }
 
-export function isFutureYangonDate(ymd: string, now?: Date): boolean {
-  return ymd > getYangonDateString(now);
-}
-
-export function isPastYangonDate(ymd: string, now?: Date): boolean {
-  return ymd < getYangonDateString(now);
-}
-
 /**
  * Returns true if the submission instant's calendar date in Asia/Yangon
  * is strictly greater than reportDateYMD.

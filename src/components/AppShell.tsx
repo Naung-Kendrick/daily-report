@@ -158,17 +158,22 @@ export function AppShell({ profile, email, children }: AppShellProps) {
           <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
             {/* Brand & Department Seal */}
             <Link href="/" className="group flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-seal-500/50 bg-white p-0.5 shadow-sm sm:h-11 sm:w-11">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-seal-500/50 bg-white p-0.5 shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/fonts/IDTL_logo.png"
-                  alt="IDTL Official Logo"
+                  alt="TIDR Official Logo"
                   className="h-full w-full object-contain"
                 />
               </div>
-              <p className="truncate text-sm font-extrabold leading-none tracking-tight text-slate-900 transition-colors group-hover:text-navy-700 sm:text-base dark:text-white dark:group-hover:text-seal-400">
-                {DEPARTMENT_NAME_MM}
-              </p>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="shrink-0 rounded-md bg-navy-700 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white dark:bg-seal-500 dark:text-slate-950">
+                  TIDR
+                </span>
+                <p className="truncate text-sm font-bold leading-none tracking-tight text-slate-900 transition-colors group-hover:text-navy-700 sm:text-base dark:text-white dark:group-hover:text-seal-400">
+                  {DEPARTMENT_NAME_MM}
+                </p>
+              </div>
             </Link>
 
             {/* Right Controls: Compact Role Chip, Theme Toggle, Sign Out */}
@@ -206,7 +211,7 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                 type="button"
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/50 dark:hover:text-red-300"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>ထွက်ရန်</span>
@@ -260,7 +265,7 @@ export function AppShell({ profile, email, children }: AppShellProps) {
             </nav>
 
             <span className="text-[11px] font-medium text-blue-100/80 dark:text-slate-400">
-              နေ့စဉ်လုပ်ငန်းနှင့် Smart Card စာရင်းတင်ပြမှုစနစ်
+              TIDR — Ta&apos;ang Immigration Daily Report
             </span>
           </div>
         </div>
