@@ -1624,18 +1624,9 @@ export function TownshipEntryForm({
       {/* ==================== SECTION 1: POPULATION, AGE & RELIGION ==================== */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-navy-700 px-4 py-3 text-white dark:border-slate-800">
-          <div>
-            <h2 className="text-sm font-bold">
-              အပိုင်း (၁) — ရပ်ကွက်/ကျေးရွာအလိုက် လူဦးရေ၊ အသက်အုပ်စုနှင့် ကိုးကွယ်သည့်ဘာသာစာရင်း
-            </h2>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-navy-100">
-              <span>Section 1: Population, Age Groups & 5 Religions (Real-time Cross-Check)</span>
-              <span className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-amber-200">
-                <Keyboard className="h-3 w-3" />
-                Keyboard: Tab / Enter / Arrow Keys ဖြင့် အကွက်ကူးနိုင်သည် (Alt+F: လက်ကျန်ဖြည့်)
-              </span>
-            </p>
-          </div>
+          <h2 className="text-sm font-bold">
+            အပိုင်း (၁) — ရပ်ကွက်/ကျေးရွာအလိုက် လူဦးရေ၊ အသက်အုပ်စုနှင့် ကိုးကွယ်သည့်ဘာသာစာရင်း
+          </h2>
           {!isLocked && (
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -2267,6 +2258,35 @@ export function TownshipEntryForm({
               </tr>
             </tfoot>
           </table>
+        </div>
+
+        {/* Clean Section 1 Utility Footer: Descriptor + Tactile Keyboard Keycaps */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-4 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
+          <span className="font-medium">
+            Section 1 · Population, Age Groups &amp; 5 Religions
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1">
+              <Keyboard className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                Tab
+              </kbd>
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                Enter
+              </kbd>
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                ↑↓←→
+              </kbd>
+              <span>အကွက်ကူးရန်</span>
+            </span>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                Alt+F
+              </kbd>
+              <span>လက်ကျန်ဖြည့်ရန်</span>
+            </span>
+          </div>
         </div>
       </section>
 
