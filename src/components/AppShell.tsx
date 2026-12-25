@@ -166,14 +166,9 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                   className="h-full w-full object-contain"
                 />
               </div>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="shrink-0 rounded-md bg-navy-700 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white dark:bg-seal-500 dark:text-slate-950">
-                  TIDR
-                </span>
-                <p className="truncate text-sm font-bold leading-none tracking-tight text-slate-900 transition-colors group-hover:text-navy-700 sm:text-base dark:text-white dark:group-hover:text-seal-400">
-                  {DEPARTMENT_NAME_MM}
-                </p>
-              </div>
+              <p className="truncate text-sm font-bold leading-none tracking-tight text-slate-900 transition-colors group-hover:text-navy-700 sm:text-base dark:text-white dark:group-hover:text-seal-400">
+                {DEPARTMENT_NAME_MM}
+              </p>
             </Link>
 
             {/* Right Controls: Compact Role Chip, Theme Toggle, Sign Out */}
@@ -328,6 +323,13 @@ export function AppShell({ profile, email, children }: AppShellProps) {
       >
         {children}
       </main>
+
+      <footer className="border-t border-slate-200/80 bg-white/70 py-3.5 text-center text-xs text-slate-500 dark:border-slate-800/80 dark:bg-[#090e1a]/70 dark:text-slate-400 print:hidden">
+        Designed &amp; Developed by{' '}
+        <span className="font-semibold text-slate-700 dark:text-slate-200">
+          Mai Naung Naung &amp; Mai Nay Lin
+        </span>
+      </footer>
     </div>
   );
 }

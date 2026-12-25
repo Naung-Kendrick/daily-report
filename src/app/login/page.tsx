@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -23,6 +23,10 @@ import {
 } from '@/lib/localAccounts';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
+const MAX_FAILED_ATTEMPTS = 5;
+const COOLDOWN_SECONDS = 30;
+const LOCKOUT_STORAGE_KEY = 'tidr_login_lockout_until';
+
 export default function LoginPage() {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
@@ -31,6 +35,56 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownLeft, setCooldownLeft] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rawUntil = window.sessionStorage.getItem(LOCKOUT_STORAGE_KEY);
+    if (!rawUntil) return;
+    const remaining = Math.ceil((Number(rawUntil) - Date.now()) / 1000);
+    if (remaining > 0) {
+      setCooldownLeft(remaining);
+    } else {
+      window.sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (cooldownLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownLeft((prev) => {
+        if (prev <= 1) {
+          window.sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownLeft]);
+
+  const recordFailedAttempt = () => {
+    const next = failedAttempts + 1;
+    if (next >= MAX_FAILED_ATTEMPTS) {
+      const until = Date.now() + COOLDOWN_SECONDS * 1000;
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(LOCKOUT_STORAGE_KEY, String(until));
+      }
+      setCooldownLeft(COOLDOWN_SECONDS);
+      setFailedAttempts(0);
+    } else {
+      setFailedAttempts(next);
+    }
+  };
+
+  const resetFailedAttempts = () => {
+    setFailedAttempts(0);
+    setCooldownLeft(0);
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
+    }
+  };
 
   const configured = isSupabaseConfigured();
 
@@ -50,14 +104,23 @@ export default function LoginPage() {
     e.preventDefault();
     setErrorMsg(null);
 
+    if (cooldownLeft > 0) {
+      setErrorMsg(
+        `မှားယွင်းဝင်ရောက်မှု များနေသဖြင့် ${cooldownLeft} စက္ကန့် စောင့်ပြီးမှ ထပ်မံကြိုးစားပါ။`
+      );
+      return;
+    }
+
     if (!configured) {
       const account = findLocalTestAccount(email);
       if (!account || password !== account.password) {
+        recordFailedAttempt();
         setErrorMsg(
           `အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည် (Local Test Password: ${LOCAL_TEST_PASSWORD})`
         );
         return;
       }
+      resetFailedAttempts();
       loginWithLocalAccount(account.email);
       return;
     }
@@ -72,6 +135,7 @@ export default function LoginPage() {
       });
 
       if (error || !data.user) {
+        recordFailedAttempt();
         setErrorMsg(
           error?.message === 'Invalid login credentials'
             ? 'အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။'
@@ -92,6 +156,7 @@ export default function LoginPage() {
         return;
       }
 
+      resetFailedAttempts();
       if (profile.role === 'hq_admin' || profile.role === 'viewer') {
         router.push('/hq/dashboard');
       } else {
@@ -202,11 +267,17 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || cooldownLeft > 0}
               className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-800 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
             >
               <LogIn className="h-4 w-4" />
-              <span>{loading ? 'စစ်ဆေးနေပါသည်...' : 'ဝင်ရောက်မည် (Sign In)'}</span>
+              <span>
+                {cooldownLeft > 0
+                  ? `${cooldownLeft} စက္ကန့် စောင့်ပါ...`
+                  : loading
+                    ? 'စစ်ဆေးနေပါသည်...'
+                    : 'ဝင်ရောက်မည် (Sign In)'}
+              </span>
             </button>
           </form>
 
@@ -249,9 +320,15 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-400 dark:text-slate-500">
-          TIDR — Ta&apos;ang Immigration Daily Report
-        </p>
+        <div className="mt-6 space-y-1 text-center text-[11px] text-slate-400 dark:text-slate-500">
+          <p>TIDR — Ta&apos;ang Immigration Daily Report</p>
+          <p>
+            Designed &amp; Developed by{' '}
+            <span className="font-semibold text-slate-600 dark:text-slate-300">
+              Mai Naung Naung &amp; Mai Nay Lin
+            </span>
+          </p>
+        </div>
       </main>
     </div>
   );

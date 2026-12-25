@@ -39,6 +39,20 @@ const THIN_BORDER: Partial<ExcelJS.Borders> = {
   right: { style: 'thin', color: { argb: BORDER_COLOR } },
 };
 
+/**
+ * Neutralizes Excel/CSV Formula Injection (CWE-1236) for user-entered text cells
+ * by prefixing leading =, +, -, @, tab, or CR characters with a single quote.
+ * Preserves the intentional '-' empty placeholder.
+ */
+function sanitizeExcelText(value: string | null | undefined): string {
+  const text = value ?? '';
+  if (!text || text === '-') return text;
+  if (/^[=+\-@\t\r]/.test(text)) {
+    return `'${text}`;
+  }
+  return text;
+}
+
 function colLetter(colNumber: number): string {
   let num = colNumber;
   let letter = '';
@@ -257,10 +271,12 @@ function writeTownshipWorksheet(
     const row = ws.getRow(r);
     row.height = 20;
     row.getCell(1).value = idx + 1;
-    row.getCell(2).value = (entry.entry_township || '').trim() || report.township_name;
-    row.getCell(3).value = entry.ward || '';
-    row.getCell(4).value = entry.village_tract || '';
-    row.getCell(5).value = entry.village || '';
+    row.getCell(2).value = sanitizeExcelText(
+      (entry.entry_township || '').trim() || report.township_name
+    );
+    row.getCell(3).value = sanitizeExcelText(entry.ward || '');
+    row.getCell(4).value = sanitizeExcelText(entry.village_tract || '');
+    row.getCell(5).value = sanitizeExcelText(entry.village || '');
     row.getCell(6).value = entry.households || 0;
     row.getCell(7).value = entry.pop_male || 0;
     row.getCell(8).value = entry.pop_female || 0;
@@ -279,7 +295,7 @@ function writeTownshipWorksheet(
     row.getCell(21).value = entry.rel_islam || 0;
     row.getCell(22).value = entry.rel_hindu || 0;
     row.getCell(23).value = entry.rel_animist || 0;
-    row.getCell(24).value = entry.remarks || '';
+    row.getCell(24).value = sanitizeExcelText(entry.remarks || '');
 
     styleDataCell(row.getCell(1), 'center', false);
     styleDataCell(row.getCell(2), 'left', false, true);
@@ -327,7 +343,7 @@ function writeTownshipWorksheet(
 
   ethCols.forEach((eth, i) => {
     const cell = ethHeaderRow.getCell(4 + i);
-    cell.value = eth;
+    cell.value = sanitizeExcelText(eth);
     styleHeaderCell(cell, true);
   });
   const ethTotalHeader = ethHeaderRow.getCell(s2ColCount);
@@ -340,9 +356,12 @@ function writeTownshipWorksheet(
     const row = ws.getRow(r);
     row.height = 20;
     row.getCell(1).value = idx + 1;
-    row.getCell(2).value = (entry.entry_township || '').trim() || report.township_name;
-    row.getCell(3).value =
-      [entry.ward, entry.village_tract, entry.village].filter(Boolean).join(' / ') || '-';
+    row.getCell(2).value = sanitizeExcelText(
+      (entry.entry_township || '').trim() || report.township_name
+    );
+    row.getCell(3).value = sanitizeExcelText(
+      [entry.ward, entry.village_tract, entry.village].filter(Boolean).join(' / ') || '-'
+    );
     styleDataCell(row.getCell(1), 'center', false);
     styleDataCell(row.getCell(2), 'left', false, true);
     styleDataCell(row.getCell(3), 'left', false);
@@ -480,7 +499,7 @@ function writeTownshipWorksheet(
   f4.getCell(5).value = report.sc_bag_qty || 0;
   f4.getCell(6).value = rateScBag;
   f4.getCell(7).value = { formula: `E${r}*F${r}` };
-  f4.getCell(8).value = report.remarks || '';
+  f4.getCell(8).value = sanitizeExcelText(report.remarks || '');
   styleDataCell(f4.getCell(1), 'center', false);
   styleDataCell(f4.getCell(2), 'left', false);
   styleDataCell(f4.getCell(3), 'center', false);
@@ -807,7 +826,7 @@ export async function exportHqConsolidatedExcel(params: {
     const row = wsEth.getRow(er);
     row.height = 19;
     row.getCell(1).value = idx + 1;
-    row.getCell(2).value = eth;
+    row.getCell(2).value = sanitizeExcelText(eth);
     styleDataCell(row.getCell(1), 'center', false);
     styleDataCell(row.getCell(2), 'left', false, true);
 
@@ -891,7 +910,7 @@ export async function exportHqConsolidatedExcel(params: {
       const row = wsOrigin.getRow(or);
       row.height = 20;
       row.getCell(1).value = idx + 1;
-      row.getCell(2).value = item.entry_township;
+      row.getCell(2).value = sanitizeExcelText(item.entry_township);
       row.getCell(3).value = item.reporting_offices.join('၊ ');
       row.getCell(4).value = item.entry_count;
       row.getCell(5).value = item.households;
@@ -993,11 +1012,13 @@ export async function exportHqConsolidatedExcel(params: {
       row.getCell(1).value = seq++;
       row.getCell(2).value = formatDateDDMMYYYY(rep.report_date);
       row.getCell(3).value = rep.township_name;
-      row.getCell(4).value = (entry.entry_township || '').trim() || rep.township_name;
+      row.getCell(4).value = sanitizeExcelText(
+        (entry.entry_township || '').trim() || rep.township_name
+      );
       row.getCell(5).value = STATUS_LABELS[rep.status].mm;
-      row.getCell(6).value = entry.ward;
-      row.getCell(7).value = entry.village_tract;
-      row.getCell(8).value = entry.village;
+      row.getCell(6).value = sanitizeExcelText(entry.ward);
+      row.getCell(7).value = sanitizeExcelText(entry.village_tract);
+      row.getCell(8).value = sanitizeExcelText(entry.village);
       row.getCell(9).value = entry.households;
       row.getCell(10).value = entry.pop_male;
       row.getCell(11).value = entry.pop_female;
@@ -1013,8 +1034,8 @@ export async function exportHqConsolidatedExcel(params: {
       row.getCell(21).value = entry.rel_islam;
       row.getCell(22).value = entry.rel_hindu;
       row.getCell(23).value = entry.rel_animist;
-      row.getCell(24).value = ethSummary;
-      row.getCell(25).value = entry.remarks;
+      row.getCell(24).value = sanitizeExcelText(ethSummary);
+      row.getCell(25).value = sanitizeExcelText(entry.remarks);
 
       styleDataCell(row.getCell(1), 'center', false);
       styleDataCell(row.getCell(2), 'center', false);
@@ -1325,10 +1346,10 @@ export async function exportTownshipPeriodExcel(params: {
       const row = ws2.getRow(r2);
       row.height = 20;
       row.getCell(1).value = idx + 1;
-      row.getCell(2).value = v.entry_township || townshipName;
-      row.getCell(3).value = v.ward || '-';
-      row.getCell(4).value = v.village_tract || '-';
-      row.getCell(5).value = v.village || '-';
+      row.getCell(2).value = sanitizeExcelText(v.entry_township || townshipName);
+      row.getCell(3).value = sanitizeExcelText(v.ward || '-');
+      row.getCell(4).value = sanitizeExcelText(v.village_tract || '-');
+      row.getCell(5).value = sanitizeExcelText(v.village || '-');
       row.getCell(6).value = v.days_worked;
       row.getCell(7).value = v.households;
       row.getCell(8).value = v.pop_male;
@@ -1397,7 +1418,7 @@ export async function exportTownshipPeriodExcel(params: {
     const row = ws3.getRow(r3);
     row.height = 20;
     row.getCell(1).value = idx + 1;
-    row.getCell(2).value = eth;
+    row.getCell(2).value = sanitizeExcelText(eth);
     row.getCell(3).value = cnt;
     row.getCell(4).value = `${pct}%`;
     styleDataCell(row.getCell(1), 'center', false);
