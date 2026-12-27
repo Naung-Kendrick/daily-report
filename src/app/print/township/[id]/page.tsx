@@ -19,6 +19,7 @@ export default async function PrintTownshipReportPage({
 }) {
   const session = await getCurrentUserAndProfile();
   if (!session) redirect('/login');
+  if (session.profile.role === 'viewer') redirect('/viewer/dashboard');
 
   const { id } = await params;
 

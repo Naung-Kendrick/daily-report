@@ -19,12 +19,14 @@ ALTER TABLE public.profiles
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_township_required_for_township_user
   CHECK (
-    (role IN ('hq_admin', 'viewer') AND township_slug = 'HQ') OR
+    (role = 'hq_admin' AND township_slug = 'HQ') OR
+    (role = 'viewer' AND (township_slug IS NULL OR township_slug = 'HQ')) OR
     (role = 'township_user' AND township_name IS NOT NULL AND township_slug <> 'HQ')
   );
 
 -- -----------------------------------------------------------------------------
 -- 2. READ-ONLY (SELECT ONLY) RLS POLICIES FOR 'viewer'
+--    Instant visibility on submitted & approved reports; drafts/returned hidden.
 -- -----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "profiles_select_viewer" ON public.profiles;
 CREATE POLICY "profiles_select_viewer"
@@ -36,13 +38,23 @@ DROP POLICY IF EXISTS "daily_reports_select_viewer" ON public.daily_reports;
 CREATE POLICY "daily_reports_select_viewer"
   ON public.daily_reports FOR SELECT
   TO authenticated
-  USING (COALESCE(public.current_user_role(), '') = 'viewer');
+  USING (
+    COALESCE(public.current_user_role(), '') = 'viewer'
+    AND status IN ('submitted', 'approved')
+  );
 
 DROP POLICY IF EXISTS "population_entries_select_viewer" ON public.population_entries;
 CREATE POLICY "population_entries_select_viewer"
   ON public.population_entries FOR SELECT
   TO authenticated
-  USING (COALESCE(public.current_user_role(), '') = 'viewer');
+  USING (
+    COALESCE(public.current_user_role(), '') = 'viewer'
+    AND EXISTS (
+      SELECT 1 FROM public.daily_reports dr
+      WHERE dr.id = population_entries.daily_report_id
+        AND dr.status IN ('submitted', 'approved')
+    )
+  );
 
 -- Note: No INSERT, UPDATE, or DELETE policies are granted to 'viewer' on any table.
 -- fee_settings and master_townships already allow SELECT for authenticated users only.
@@ -351,3 +363,26 @@ BEGIN
   ORDER BY pop_total DESC, entry_township ASC;
 END;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 4. ACCOUNT CREATION GUIDE (Department Head / Executive Viewer)
+-- -----------------------------------------------------------------------------
+-- Step 1: Create the user in Supabase Dashboard -> Authentication -> Users -> Add User
+--         (e.g., director@centraloffice.com or viewer@centraloffice.com, Auto Confirm = ON)
+--
+-- Step 2: Run this SQL snippet (replace the email with the newly created user's email):
+--
+-- INSERT INTO public.profiles (id, full_name, role, township_name, township_slug)
+-- SELECT
+--   u.id,
+--   'ဌာနမှူး',
+--   'viewer',
+--   NULL,
+--   'HQ'
+-- FROM auth.users u
+-- WHERE lower(u.email) = lower('viewer@centraloffice.com')
+-- ON CONFLICT (id) DO UPDATE SET
+--   full_name = EXCLUDED.full_name,
+--   role = 'viewer',
+--   township_name = NULL,
+--   township_slug = 'HQ';

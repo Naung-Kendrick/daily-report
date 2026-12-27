@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -18,6 +18,7 @@ import {
 import {
   Banknote,
   CalendarDays,
+  ChevronDown,
   CreditCard,
   FileDown,
   FileSpreadsheet,
@@ -101,6 +102,26 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
 
   const [exportingExcel, setExportingExcel] = useState<boolean>(false);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
+  const [pdfMenuOpen, setPdfMenuOpen] = useState<boolean>(false);
+  const pdfMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!pdfMenuOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (pdfMenuRef.current && !pdfMenuRef.current.contains(e.target as Node)) {
+        setPdfMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPdfMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [pdfMenuOpen]);
 
   const { effectiveFrom, effectiveTo, periodLabel } = useMemo(() => {
     if (periodType === 'monthly') {
@@ -241,7 +262,20 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
     }
   };
 
-  const handleExportPdf = async () => {
+  const handleExportPdf = async (includeDetails: boolean) => {
+    setPdfMenuOpen(false);
+    if (includeDetails) {
+      const detailCount = reports.reduce(
+        (sum, r) => sum + r.population_entries.length,
+        0
+      );
+      if (detailCount > 200) {
+        const confirmed = window.confirm(
+          `ရွာစာရင်း ${detailCount.toLocaleString('en-US')} ကြောင်း ရှိနေသဖြင့် PDF ထုတ်ချိန် အနည်းငယ် ကြာနိုင်ပါသည် (အသေးစိတ်အတွက် Excel (.xlsx) ပိုမိုမြန်ဆန်ပါသည်) — ဆက်လက်ထုတ်ယူမလား?`
+        );
+        if (!confirmed) return;
+      }
+    }
     setExportingPdf(true);
     try {
       await exportTownshipPeriodPdf({
@@ -251,6 +285,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
         toDate: effectiveTo,
         periodLabel,
         reports,
+        includeDetails,
       });
     } finally {
       setExportingPdf(false);
@@ -297,15 +332,53 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
                 <span>Refresh</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleExportPdf}
-                disabled={exportingPdf || loading}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                <span>{exportingPdf ? 'Generating...' : 'PDF (.pdf)'}</span>
-              </button>
+              <div ref={pdfMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPdfMenuOpen((prev) => !prev)}
+                  disabled={exportingPdf || loading}
+                  aria-haspopup="menu"
+                  aria-expanded={pdfMenuOpen}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                  <span>{exportingPdf ? 'Generating...' : 'PDF (.pdf)'}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+                {pdfMenuOpen && !exportingPdf && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-30 mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleExportPdf(false)}
+                      className="flex w-full flex-col items-start rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                        အချုပ် PDF (Summary — 5 Pages)
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        အသက်၊ ဘာသာ၊ လူမျိုး၊ Smart Card နှင့် နေရပ်မြို့နယ်
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleExportPdf(true)}
+                      className="mt-0.5 flex w-full flex-col items-start rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                        အသေးစိတ်ပါ PDF (Full Report + ရပ်ကွက်/ကျေးရွာ အသေးစိတ်)
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        အချုပ် (၅) မျက်နှာ + ရပ်ကွက်/ကျေးရွာ မှတ်တမ်းအပြည့်အစုံ
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"

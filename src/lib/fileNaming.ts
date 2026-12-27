@@ -59,15 +59,17 @@ export function buildHqPeriodFilename(
   periodType: HqPeriodType,
   fromDate: string,
   toDate: string,
-  ext: ExportExt
+  ext: ExportExt,
+  detailed = false
 ): string {
   const fromPart = sanitizeDate(fromDate);
   const toPart = sanitizeDate(toDate);
+  const suffix = detailed ? '_Full' : '';
   if (periodType === 'daily' || fromPart === toPart) {
-    return buildHqDailyFilename(fromPart, ext);
+    return `HQ_Daily_${fromPart}_All7Townships${suffix}.${ext}`;
   }
   const prefix = PERIOD_PREFIX[periodType] || 'HQ_Custom';
-  return `${prefix}_${fromPart}_to_${toPart}.${ext}`;
+  return `${prefix}_${fromPart}_to_${toPart}${suffix}.${ext}`;
 }
 
 /**
@@ -104,15 +106,45 @@ export function buildTownshipPeriodFilename(
   fromDate: string,
   toDate: string,
   townshipSlugOrName: string,
-  ext: ExportExt
+  ext: ExportExt,
+  detailed = false
 ): string {
   const fromPart = sanitizeDate(fromDate);
   const toPart = sanitizeDate(toDate);
   const slugPart = sanitizeSlug(townshipSlugOrName);
+  const suffix = detailed ? '_Full' : '';
   if (periodType === 'monthly') {
     const ym = fromPart.slice(0, 7);
-    return `TS_Monthly_${ym}_${slugPart}.${ext}`;
+    return `TS_Monthly_${ym}_${slugPart}${suffix}.${ext}`;
   }
   const periodToken = TS_PERIOD_TOKEN[periodType] || 'Custom';
-  return `TS_${periodToken}_${fromPart}_to_${toPart}_${slugPart}.${ext}`;
+  return `TS_${periodToken}_${fromPart}_to_${toPart}_${slugPart}${suffix}.${ext}`;
+}
+
+export type ExecutivePeriodType = 'daily' | 'monthly' | 'quarterly' | 'annual';
+
+const EXEC_PERIOD_TOKEN: Record<ExecutivePeriodType, string> = {
+  daily: 'Daily',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  annual: 'Annual',
+};
+
+/**
+ * Executive Viewer Briefing PDF filename:
+ * - Daily:  Exec_Brief_{YYYY-MM-DD}.pdf
+ * - Period: Exec_Brief_{Period}_{YYYY-MM-DD}_to_{YYYY-MM-DD}.pdf
+ */
+export function buildExecutiveBriefFilename(
+  periodType: ExecutivePeriodType,
+  fromDate: string,
+  toDate: string
+): string {
+  const fromPart = sanitizeDate(fromDate);
+  const toPart = sanitizeDate(toDate);
+  if (periodType === 'daily' || fromPart === toPart) {
+    return `Exec_Brief_${fromPart}.pdf`;
+  }
+  const token = EXEC_PERIOD_TOKEN[periodType] || 'Period';
+  return `Exec_Brief_${token}_${fromPart}_to_${toPart}.pdf`;
 }

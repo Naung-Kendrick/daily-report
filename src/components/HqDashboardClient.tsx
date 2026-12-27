@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Banknote,
   Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   CreditCard,
   ExternalLink,
@@ -110,6 +111,8 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
   const [exporting, setExporting] = useState<boolean>(false);
   const [exportStatusText, setExportStatusText] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
+  const [pdfMenuOpen, setPdfMenuOpen] = useState<boolean>(false);
+  const pdfMenuRef = useRef<HTMLDivElement | null>(null);
   const [copiedHqSummary, setCopiedHqSummary] = useState<boolean>(false);
   const [summaryMyanmarDigits, setSummaryMyanmarDigits] = useState<boolean>(true);
   const [copyToast, setCopyToast] = useState<string | null>(null);
@@ -119,6 +122,24 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
     townshipName: string;
     note: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!pdfMenuOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (pdfMenuRef.current && !pdfMenuRef.current.contains(e.target as Node)) {
+        setPdfMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPdfMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [pdfMenuOpen]);
 
   useEffect(() => {
     if (!returnModal) return;
@@ -407,17 +428,36 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
     }
   };
 
-  const handleExportHqPdf = async () => {
+  const handleExportHqPdf = async (includeDetails: boolean) => {
+    setPdfMenuOpen(false);
     setExportingPdf(true);
     try {
+      let targetReports = reports;
+      if (includeDetails) {
+        const fullReports = await fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo);
+        if (fullReports.length > 0) {
+          targetReports = fullReports;
+        }
+        const detailCount = targetReports.reduce(
+          (sum, r) => sum + r.population_entries.length,
+          0
+        );
+        if (detailCount > 200) {
+          const confirmed = window.confirm(
+            `ရွာစာရင်း ${detailCount.toLocaleString('en-US')} ကြောင်း ရှိနေသဖြင့် PDF ထုတ်ချိန် အနည်းငယ် ကြာနိုင်ပါသည် (အသေးစိတ်အတွက် Excel (.xlsx) ပိုမိုမြန်ဆန်ပါသည်) — ဆက်လက်ထုတ်ယူမလား?`
+          );
+          if (!confirmed) return;
+        }
+      }
       await exportHqConsolidatedPdf({
         dateLabel,
         fromDate: effectiveFrom,
         toDate: effectiveTo,
         periodType,
-        reports,
+        reports: targetReports,
         viewMode,
         originRows,
+        includeDetails,
       });
     } finally {
       setExportingPdf(false);
@@ -551,15 +591,53 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                 <span>Print A4</span>
               </Link>
 
-              <button
-                type="button"
-                onClick={handleExportHqPdf}
-                disabled={exportingPdf}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                <span>{exportingPdf ? 'Generating...' : 'PDF (.pdf)'}</span>
-              </button>
+              <div ref={pdfMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPdfMenuOpen((prev) => !prev)}
+                  disabled={exportingPdf}
+                  aria-haspopup="menu"
+                  aria-expanded={pdfMenuOpen}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                  <span>{exportingPdf ? 'Generating...' : 'PDF (.pdf)'}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+                {pdfMenuOpen && !exportingPdf && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-30 mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleExportHqPdf(false)}
+                      className="flex w-full flex-col items-start rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                        အချုပ် PDF (Summary — 5 Pages)
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        အသက်၊ ဘာသာ၊ လူမျိုး၊ Smart Card နှင့် နေရပ်မြို့နယ်
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleExportHqPdf(true)}
+                      className="mt-0.5 flex w-full flex-col items-start rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                        အသေးစိတ်ပါ PDF (Full Report + ရပ်ကွက်/ကျေးရွာ အသေးစိတ်)
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        အချုပ် (၅) မျက်နှာ + ရပ်ကွက်/ကျေးရွာ မှတ်တမ်းအပြည့်အစုံ
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -933,7 +1011,6 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                   <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">စဉ်</th>
                   <th rowSpan={2} className="border border-slate-300 px-3 py-2 text-left dark:border-slate-700">နေရပ်မြို့နယ် (Origin Township)</th>
                   <th rowSpan={2} className="border border-slate-300 px-2.5 py-2 text-left dark:border-slate-700">ဆောင်ရွက်ခဲ့သည့်ရုံးများ</th>
-                  <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">ကြောင်း</th>
                   <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">အထစ</th>
                   <th colSpan={3} className="border border-slate-300 bg-navy-100/70 px-2 py-1.5 dark:border-slate-700 dark:bg-navy-900/50">လူဦးရေပေါင်း</th>
                   <th colSpan={3} className="border border-slate-300 px-2 py-1.5 dark:border-slate-700">၁၆ နှစ်အောက်</th>
@@ -964,7 +1041,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
               <tbody>
                 {originRows.length === 0 ? (
                   <tr>
-                    <td colSpan={22} className="px-4 py-8 text-center text-slate-400">
+                    <td colSpan={21} className="px-4 py-8 text-center text-slate-400">
                       ရွေးချယ်ထားသော ကာလအတွင်း နေရပ်မြို့နယ် စာရင်း မရှိသေးပါ။
                     </td>
                   </tr>
@@ -1003,27 +1080,26 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                             ))}
                           </div>
                         </td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.entry_count)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.households)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.pop_male)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.pop_female)}</td>
-                        <td className="border border-slate-300 bg-navy-50/70 px-2 py-2 text-right font-bold dark:border-slate-700 dark:bg-navy-900/40">
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.households)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.pop_male)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.pop_female)}</td>
+                        <td className="border border-slate-300 bg-navy-50/70 px-2 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/40">
                           {formatNumber(row.pop_total)}
                         </td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.u16_male)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.u16_female)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(row.u16_male + row.u16_female)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.a16_60_male)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.a16_60_female)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(row.a16_60_male + row.a16_60_female)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.o60_male)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.o60_female)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(row.o60_male + row.o60_female)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.rel_buddhist)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.rel_christian)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.rel_islam)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.rel_hindu)}</td>
-                        <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(row.rel_animist)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.u16_male)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.u16_female)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(row.u16_male + row.u16_female)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.a16_60_male)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.a16_60_female)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(row.a16_60_male + row.a16_60_female)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.o60_male)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.o60_female)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(row.o60_male + row.o60_female)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.rel_buddhist)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.rel_christian)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.rel_islam)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.rel_hindu)}</td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(row.rel_animist)}</td>
                       </tr>
                     );
                   })
@@ -1034,27 +1110,26 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                   <td colSpan={3} className="border border-slate-300 px-3 py-2.5 text-center dark:border-slate-700">
                     စုစုပေါင်း (Grand Total — {originRows.length} မြို့နယ်)
                   </td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.entry_count)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.households)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.pop_male)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.pop_female)}</td>
-                  <td className="border border-slate-300 bg-navy-100/80 px-2 py-2.5 text-right dark:border-slate-700 dark:bg-navy-800">
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.households)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.pop_male)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.pop_female)}</td>
+                  <td className="border border-slate-300 bg-navy-100/80 px-2 py-2.5 text-center dark:border-slate-700 dark:bg-navy-800">
                     {formatNumber(originTotals.pop_total)}
                   </td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.u16_male)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.u16_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.u16_male + originTotals.u16_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.a16_60_male)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.a16_60_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.a16_60_male + originTotals.a16_60_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.o60_male)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.o60_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.o60_male + originTotals.o60_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.rel_buddhist)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.rel_christian)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.rel_islam)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.rel_hindu)}</td>
-                  <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(originTotals.rel_animist)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.u16_male)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.u16_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.u16_male + originTotals.u16_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.a16_60_male)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.a16_60_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.a16_60_male + originTotals.a16_60_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.o60_male)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.o60_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.o60_male + originTotals.o60_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.rel_buddhist)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.rel_christian)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.rel_islam)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.rel_hindu)}</td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(originTotals.rel_animist)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -1073,7 +1148,6 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                 <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">စဉ်</th>
                 <th rowSpan={2} className="border border-slate-300 px-3 py-2 text-left dark:border-slate-700">မြို့နယ်</th>
                 <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">အခြေအနေ</th>
-                <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">ကြောင်း</th>
                 <th rowSpan={2} className="border border-slate-300 px-2 py-2 dark:border-slate-700">အထစ</th>
                 <th colSpan={3} className="border border-slate-300 bg-navy-100/70 px-2 py-1.5 dark:border-slate-700 dark:bg-navy-900/50">လူဦးရေပေါင်း</th>
                 <th colSpan={3} className="border border-slate-300 px-2 py-1.5 dark:border-slate-700">၁၆ နှစ်အောက်</th>
@@ -1141,35 +1215,32 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                         {tr.has_late && <LateBadge />}
                       </div>
                     </td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
-                      {formatNumber(tr.entry_count)}
-                    </td>
-                    <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">
+                    <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">
                       {formatNumber(tr.households)}
                     </td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
                       {formatNumber(tr.pop_male)}
                     </td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
                       {formatNumber(tr.pop_female)}
                     </td>
-                    <td className="border border-slate-300 bg-navy-50/60 px-2 py-2 text-right font-bold dark:border-slate-700 dark:bg-navy-900/40">
+                    <td className="border border-slate-300 bg-navy-50/60 px-2 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/40">
                       {formatNumber(tr.pop_total)}
                     </td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.u16_male)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.u16_female)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(tr.u16_male + tr.u16_female)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.a16_60_male)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.a16_60_female)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(tr.a16_60_male + tr.a16_60_female)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.o60_male)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.o60_female)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(tr.o60_male + tr.o60_female)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.rel_buddhist)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.rel_christian)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.rel_islam)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.rel_hindu)}</td>
-                    <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.rel_animist)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.u16_male)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.u16_female)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(tr.u16_male + tr.u16_female)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.a16_60_male)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.a16_60_female)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(tr.a16_60_male + tr.a16_60_female)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.o60_male)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.o60_female)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(tr.o60_male + tr.o60_female)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.rel_buddhist)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.rel_christian)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.rel_islam)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.rel_hindu)}</td>
+                    <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.rel_animist)}</td>
                     <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
                       {tr.report_count === 0 ? (
                         <span className="text-slate-400">-</span>
@@ -1230,27 +1301,26 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                 <td colSpan={3} className="border border-slate-300 px-3 py-2.5 text-center dark:border-slate-700">
                   ရုံးချုပ် စုစုပေါင်း (Grand Total)
                 </td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.entry_count)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.households)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.pop_male)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.pop_female)}</td>
-                <td className="border border-slate-300 bg-navy-100/80 px-2 py-2.5 text-right dark:border-slate-700 dark:bg-navy-800">
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.households)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.pop_male)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.pop_female)}</td>
+                <td className="border border-slate-300 bg-navy-100/80 px-2 py-2.5 text-center dark:border-slate-700 dark:bg-navy-800">
                   {formatNumber(grandTotals.pop_total)}
                 </td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.u16_male)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.u16_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.u16_male + grandTotals.u16_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.a16_60_male)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.a16_60_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.a16_60_male + grandTotals.a16_60_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.o60_male)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.o60_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.o60_male + grandTotals.o60_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.rel_buddhist)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.rel_christian)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.rel_islam)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.rel_hindu)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.rel_animist)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.u16_male)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.u16_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.u16_male + grandTotals.u16_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.a16_60_male)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.a16_60_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.a16_60_male + grandTotals.a16_60_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.o60_male)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.o60_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.o60_male + grandTotals.o60_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.rel_buddhist)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.rel_christian)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.rel_islam)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.rel_hindu)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.rel_animist)}</td>
                 <td colSpan={2} className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">
                   <ValidationBadge isValid={grandTotals.allValid} compact />
                 </td>
@@ -1272,17 +1342,17 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
               <tr className="bg-navy-50 text-navy-900 dark:bg-slate-800 dark:text-slate-100">
                 <th className="border border-slate-300 px-2 py-2 dark:border-slate-700">စဉ်</th>
                 <th className="border border-slate-300 px-3 py-2 text-left dark:border-slate-700">မြို့နယ်</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">အထစ</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">အထစ ငွေ (ကျပ်)</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">SC ကျား</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">SC မ</th>
-                <th className="border border-slate-300 px-2 py-2 text-right font-bold dark:border-slate-700">SC ပေါင်း</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">SC ငွေ (ကျပ်)</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">အထစအိတ်</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">အထစအိတ်ငွေ</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">SC အိတ်</th>
-                <th className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">SC အိတ်ငွေ</th>
-                <th className="border border-slate-300 bg-navy-100/80 px-3 py-2 text-right font-bold dark:border-slate-700 dark:bg-navy-900/50">
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">အထစ</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">အထစ ငွေ (ကျပ်)</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">SC ကျား</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">SC မ</th>
+                <th className="border border-slate-300 px-2 py-2 text-center font-bold dark:border-slate-700">SC ပေါင်း</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">SC ငွေ (ကျပ်)</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">အထစအိတ်</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">အထစအိတ်ငွေ</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">SC အိတ်</th>
+                <th className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">SC အိတ်ငွေ</th>
+                <th className="border border-slate-300 bg-navy-100/80 px-3 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/50">
                   စုစုပေါင်းငွေ (ကျပ်)
                 </th>
               </tr>
@@ -1295,17 +1365,17 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                 >
                   <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{idx + 1}</td>
                   <td className="border border-slate-300 px-3 py-2 font-semibold dark:border-slate-700">{tr.township_name}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.households_completed)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.household_fee)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.sc_male)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.sc_female)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right font-semibold dark:border-slate-700">{formatNumber(tr.sc_total)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.sc_fee)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.hh_bag_qty)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.hh_bag_fee)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.sc_bag_qty)}</td>
-                  <td className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700">{formatNumber(tr.sc_bag_fee)}</td>
-                  <td className="border border-slate-300 bg-navy-50/60 px-3 py-2 text-right font-bold text-navy-900 dark:border-slate-700 dark:bg-navy-900/40 dark:text-amber-300">
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.households_completed)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.household_fee)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.sc_male)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.sc_female)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center font-semibold dark:border-slate-700">{formatNumber(tr.sc_total)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.sc_fee)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.hh_bag_qty)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.hh_bag_fee)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.sc_bag_qty)}</td>
+                  <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">{formatNumber(tr.sc_bag_fee)}</td>
+                  <td className="border border-slate-300 bg-navy-50/60 px-3 py-2 text-center font-bold text-navy-900 dark:border-slate-700 dark:bg-navy-900/40 dark:text-amber-300">
                     {formatNumber(tr.grand_total_fee)}
                   </td>
                 </tr>
@@ -1316,17 +1386,17 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                 <td colSpan={2} className="border border-slate-300 px-3 py-2.5 text-center dark:border-slate-700">
                   ရုံးချုပ် စုစုပေါင်း (Grand Total)
                 </td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.households_completed)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.household_fee)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.sc_male)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.sc_female)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.sc_total)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.sc_fee)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.hh_bag_qty)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.hh_bag_fee)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.sc_bag_qty)}</td>
-                <td className="border border-slate-300 px-2 py-2.5 text-right dark:border-slate-700">{formatNumber(grandTotals.sc_bag_fee)}</td>
-                <td className="border border-slate-300 bg-navy-100/90 px-3 py-2.5 text-right text-sm text-navy-950 dark:border-slate-700 dark:bg-navy-800 dark:text-amber-300">
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.households_completed)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.household_fee)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.sc_male)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.sc_female)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.sc_total)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.sc_fee)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.hh_bag_qty)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.hh_bag_fee)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.sc_bag_qty)}</td>
+                <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">{formatNumber(grandTotals.sc_bag_fee)}</td>
+                <td className="border border-slate-300 bg-navy-100/90 px-3 py-2.5 text-center text-sm text-navy-950 dark:border-slate-700 dark:bg-navy-800 dark:text-amber-300">
                   {formatNumber(grandTotals.grand_total_fee)} ကျပ်
                 </td>
               </tr>
@@ -1380,103 +1450,165 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
               ရွေးချယ်ထားသော ရက်စွဲအတွက် လူမျိုးစာရင်း မရှိသေးပါ။
             </p>
           ) : (
-            <table className="w-full min-w-[960px] border-collapse text-xs tabular-nums">
-              <thead>
-                <tr className="bg-navy-50 text-navy-900 dark:bg-slate-800 dark:text-slate-100">
-                  <th className="w-12 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
-                    စဉ်
-                  </th>
-                  <th className="min-w-[160px] border border-slate-300 px-3 py-2 text-left dark:border-slate-700">
-                    လူမျိုးအမည်
-                  </th>
-                  {OFFICIAL_TOWNSHIPS.map((tw) => (
-                    <th
-                      key={tw}
-                      className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700"
-                    >
-                      {tw}
-                    </th>
-                  ))}
-                  <th className="border border-slate-300 bg-navy-100/80 px-3 py-2 text-right font-bold dark:border-slate-700 dark:bg-navy-900/50">
-                    စုစုပေါင်း
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayedEthnicities.map((eth, idx) => (
-                  <tr
-                    key={eth}
-                    className="odd:bg-white even:bg-slate-50/70 dark:odd:bg-transparent dark:even:bg-slate-900/30"
-                  >
-                    <td className="border border-slate-300 px-2 py-1.5 text-center dark:border-slate-700">
-                      {idx + 1}
-                    </td>
-                    <td className="border border-slate-300 px-3 py-1.5 font-semibold dark:border-slate-700">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>{eth}</span>
-                        {!isMasterEthnicity(eth) && (
-                          <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-300">
-                            ထပ်တိုး (Custom)
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    {townshipRows.map((tr) => {
-                      const val = tr.ethnicities[eth] || 0;
-                      return (
-                        <td
-                          key={tr.township_name}
-                          className={`border border-slate-300 px-2 py-1.5 text-right dark:border-slate-700 ${
-                            val === 0 ? 'text-slate-400 dark:text-slate-600' : ''
-                          }`}
-                        >
-                          {formatNumber(val)}
-                        </td>
-                      );
-                    })}
-                    <td className="border border-slate-300 bg-navy-50/60 px-3 py-1.5 text-right font-bold dark:border-slate-700 dark:bg-navy-900/40">
-                      {formatNumber(grandTotals.ethnicities[eth] || 0)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-navy-50 font-bold text-navy-900 dark:bg-navy-900/60 dark:text-white">
-                  <td colSpan={2} className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">
-                    စုစုပေါင်း (Total)
-                  </td>
-                  {townshipRows.map((tr) => {
-                    const sum = Object.values(tr.ethnicities).reduce((a, b) => a + (b || 0), 0);
-                    return (
-                      <td
-                        key={tr.township_name}
-                        className="border border-slate-300 px-2 py-2 text-right dark:border-slate-700"
+            (() => {
+              const orderedEthnicities = showAllEthnicities
+                ? displayedEthnicities
+                : [...displayedEthnicities].sort(
+                    (a, b) =>
+                      (grandTotals.ethnicities[b] || 0) - (grandTotals.ethnicities[a] || 0)
+                  );
+
+              return (
+                <table className="w-full min-w-[780px] border-collapse text-xs tabular-nums">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                      <th
+                        rowSpan={2}
+                        className="sticky left-0 z-20 w-11 min-w-[44px] border border-slate-300 bg-slate-100 px-2 py-2 text-center font-bold dark:border-slate-700 dark:bg-slate-800"
                       >
-                        {formatNumber(sum)}
+                        စဉ်
+                      </th>
+                      <th
+                        rowSpan={2}
+                        className="sticky left-11 z-20 min-w-[148px] border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-3 py-2 text-left font-bold dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800"
+                      >
+                        မြို့နယ်
+                      </th>
+                      <th
+                        colSpan={3}
+                        className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-50/80 px-2 py-1.5 text-center font-bold text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/40 dark:text-blue-100"
+                      >
+                        လူဦးရေပေါင်း
+                      </th>
+                      <th
+                        colSpan={orderedEthnicities.length}
+                        className="border border-slate-300 bg-slate-100 px-3 py-1.5 text-center font-bold dark:border-slate-700 dark:bg-slate-800"
+                      >
+                        လူမျိုးအလိုက်
+                      </th>
+                    </tr>
+                    <tr className="bg-slate-50 text-[11px] font-semibold text-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                      <th className="min-w-[74px] border border-slate-300 px-2 py-1.5 text-center dark:border-slate-700">
+                        ကျား
+                      </th>
+                      <th className="min-w-[74px] border border-slate-300 px-2 py-1.5 text-center dark:border-slate-700">
+                        မ
+                      </th>
+                      <th className="min-w-[82px] border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-2 py-1.5 text-center font-bold text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50 dark:text-blue-100">
+                        ပေါင်း
+                      </th>
+                      {orderedEthnicities.map((eth) => (
+                        <th
+                          key={eth}
+                          className="min-w-[76px] whitespace-nowrap border border-slate-300 px-2 py-1.5 text-center font-semibold dark:border-slate-700"
+                        >
+                          <div className="flex flex-col items-center justify-center gap-0.5">
+                            <span>{eth}</span>
+                            {!isMasterEthnicity(eth) && (
+                              <span className="rounded border border-amber-300 bg-amber-50 px-1 text-[9px] font-bold text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-300">
+                                ထပ်တိုး
+                              </span>
+                            )}
+                          </div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {townshipRows.map((tr, idx) => (
+                      <tr
+                        key={tr.township_name}
+                        className="odd:bg-white even:bg-slate-50/60 dark:odd:bg-[#0c1322] dark:even:bg-slate-900/40"
+                      >
+                        <td className="sticky left-0 z-20 w-11 min-w-[44px] border border-slate-300 bg-white px-2 py-2 text-center font-medium text-slate-600 dark:border-slate-700 dark:bg-[#0c1322] dark:text-slate-300">
+                          {idx + 1}
+                        </td>
+                        <td className="sticky left-11 z-20 min-w-[148px] whitespace-nowrap border border-slate-300 border-r-2 border-r-slate-300 bg-white px-3 py-2 text-left font-semibold text-slate-900 dark:border-slate-700 dark:border-r-slate-600 dark:bg-[#0c1322] dark:text-white">
+                          {tr.township_name}
+                        </td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                          {tr.pop_male > 0 ? (
+                            formatNumber(tr.pop_male)
+                          ) : (
+                            <span className="text-slate-400 dark:text-slate-600">-</span>
+                          )}
+                        </td>
+                        <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                          {tr.pop_female > 0 ? (
+                            formatNumber(tr.pop_female)
+                          ) : (
+                            <span className="text-slate-400 dark:text-slate-600">-</span>
+                          )}
+                        </td>
+                        <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-50/70 px-2 py-2 text-center font-bold text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/40 dark:text-blue-100">
+                          {tr.pop_total > 0 ? (
+                            formatNumber(tr.pop_total)
+                          ) : (
+                            <span className="font-normal text-slate-400 dark:text-slate-600">-</span>
+                          )}
+                        </td>
+                        {orderedEthnicities.map((eth) => {
+                          const val = tr.ethnicities[eth] || 0;
+                          return (
+                            <td
+                              key={eth}
+                              className={`border border-slate-300 px-2 py-2 text-center dark:border-slate-700 ${
+                                val === 0
+                                  ? 'text-center text-slate-400 dark:text-slate-600'
+                                  : 'font-medium text-slate-900 dark:text-slate-100'
+                              }`}
+                            >
+                              {val > 0 ? formatNumber(val) : '-'}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 border-t-slate-400 bg-slate-200/70 font-bold text-slate-900 dark:border-t-slate-500 dark:bg-slate-800 dark:text-white">
+                      <td
+                        colSpan={2}
+                        className="sticky left-0 z-20 border border-slate-300 border-r-2 border-r-slate-300 bg-slate-200 px-3 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800"
+                      >
+                        စုစုပေါင်း
                       </td>
-                    );
-                  })}
-                  <td className="border border-slate-300 bg-navy-100/80 px-3 py-2 text-right dark:border-slate-700 dark:bg-navy-800">
-                    {formatNumber(totalEthnicityCount)}
-                  </td>
-                </tr>
-                <tr className="bg-slate-50 text-xs dark:bg-slate-900/60">
-                  <td
-                    colSpan={OFFICIAL_TOWNSHIPS.length + 3}
-                    className="border border-slate-300 px-3 py-2 dark:border-slate-700"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200">
-                        လူမျိုးပေါင်း ({formatNumber(totalEthnicityCount)}) vs စုစုပေါင်း လူဦးရေ (
-                        {formatNumber(grandTotals.pop_total)}) တိုက်ဆိုင်စစ်ဆေးချက်
-                      </span>
-                      <ValidationBadge isValid={ethnicityReconciled} />
-                    </div>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                      <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                        {formatNumber(grandTotals.pop_male)}
+                      </td>
+                      <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                        {formatNumber(grandTotals.pop_female)}
+                      </td>
+                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/80 px-2 py-2 text-center text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/70 dark:text-blue-100">
+                        {formatNumber(grandTotals.pop_total)}
+                      </td>
+                      {orderedEthnicities.map((eth) => {
+                        const colTotal = grandTotals.ethnicities[eth] || 0;
+                        return (
+                          <td
+                            key={eth}
+                            className={`border border-slate-300 px-2 py-2 text-center dark:border-slate-700 ${
+                              colTotal === 0 ? 'text-center font-normal text-slate-400 dark:text-slate-500' : ''
+                            }`}
+                          >
+                            {colTotal > 0 ? formatNumber(colTotal) : '-'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </tfoot>
+                </table>
+              );
+            })()
           )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+          <span className="font-semibold text-slate-700 dark:text-slate-200">
+            လူမျိုးပေါင်း ({formatNumber(totalEthnicityCount)}) vs စုစုပေါင်း လူဦးရေ (
+            {formatNumber(grandTotals.pop_total)}) တိုက်ဆိုင်စစ်ဆေးချက်
+          </span>
+          <ValidationBadge isValid={ethnicityReconciled} />
         </div>
       </section>
       {/* Return for Correction Modal */}

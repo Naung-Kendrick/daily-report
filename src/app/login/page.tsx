@@ -92,7 +92,9 @@ export default function LoginPage() {
     const account = findLocalTestAccount(accountEmail);
     if (!account) return;
     setLocalAccountCookie(account.email);
-    if (account.profile.role === 'hq_admin' || account.profile.role === 'viewer') {
+    if (account.profile.role === 'viewer') {
+      router.push('/viewer/dashboard');
+    } else if (account.profile.role === 'hq_admin') {
       router.push('/hq/dashboard');
     } else {
       router.push('/township/entry');
@@ -157,7 +159,9 @@ export default function LoginPage() {
       }
 
       resetFailedAttempts();
-      if (profile.role === 'hq_admin' || profile.role === 'viewer') {
+      if (profile.role === 'viewer') {
+        router.push('/viewer/dashboard');
+      } else if (profile.role === 'hq_admin') {
         router.push('/hq/dashboard');
       } else {
         router.push('/township/entry');

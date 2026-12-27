@@ -14,6 +14,9 @@ export default async function DashboardLayout({
   if (!session) {
     redirect('/login');
   }
+  if (session.profile.role === 'viewer') {
+    redirect('/viewer/dashboard');
+  }
 
   return (
     <AppShell profile={session.profile} email={session.email}>
