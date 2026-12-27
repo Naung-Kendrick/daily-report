@@ -432,12 +432,9 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
     setPdfMenuOpen(false);
     setExportingPdf(true);
     try {
-      let targetReports = reports;
+      const fullReports = await fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo);
+      const targetReports = fullReports.length > 0 ? fullReports : reports;
       if (includeDetails) {
-        const fullReports = await fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo);
-        if (fullReports.length > 0) {
-          targetReports = fullReports;
-        }
         const detailCount = targetReports.reduce(
           (sum, r) => sum + r.population_entries.length,
           0
@@ -616,10 +613,10 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                       className="flex w-full flex-col items-start rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
                       <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                        အချုပ် PDF (Summary — 5 Pages)
+                        အချုပ် PDF (Summary PDF)
                       </span>
                       <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        အသက်၊ ဘာသာ၊ လူမျိုး၊ Smart Card နှင့် နေရပ်မြို့နယ်
+                        အပိုင်း ၁–၄ + နေရပ်မြို့နယ် ၅ (က/ခ/ဂ)
                       </span>
                     </button>
                     <button
@@ -632,7 +629,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                         အသေးစိတ်ပါ PDF (Full Report + ရပ်ကွက်/ကျေးရွာ အသေးစိတ်)
                       </span>
                       <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        အချုပ် (၅) မျက်နှာ + ရပ်ကွက်/ကျေးရွာ မှတ်တမ်းအပြည့်အစုံ
+                        အချုပ် + ရပ်ကွက်/ကျေးရွာ နေ့စဉ်မှတ်တမ်း ၆ (က/ခ/ဂ)
                       </span>
                     </button>
                   </div>

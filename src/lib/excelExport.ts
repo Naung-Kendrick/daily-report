@@ -6,7 +6,7 @@ import {
   FEE_RATES,
 } from '@/constants/reportData';
 import { buildHqConsolidation } from '@/lib/consolidation';
-import { buildTst6SheetWorkbook, type TstSummaryRow } from '@/lib/tstExcelWorkbook';
+import { buildTst10SheetWorkbook, type TstSummaryRow } from '@/lib/tstExcelWorkbook';
 import {
   buildHqPeriodFilename,
   buildMissingLogFilename,
@@ -643,7 +643,7 @@ export async function exportHqConsolidatedExcel(params: {
     remarks: '',
   }));
 
-  const workbook = buildTst6SheetWorkbook({
+  const workbook = buildTst10SheetWorkbook({
     mode: 'hq',
     headerOrgTitle: `${DEPARTMENT_NAME_MM} (ရုံးချုပ်)`,
     periodSubtitle: dateLabel,
@@ -749,7 +749,7 @@ export async function exportMissingTrackerExcel(params: {
 
 /**
  * Exports a Township Period Summary workbook (.xlsx) using the unified
- * TST-Standard 6-Sheet architecture (rows = Daily Dates within the selected period).
+ * TST-Standard 10-Sheet color-coded architecture (rows = Daily Dates within the selected period).
  */
 export async function exportTownshipPeriodExcel(params: {
   townshipName: string;
@@ -795,7 +795,7 @@ export async function exportTownshipPeriodExcel(params: {
     };
   });
 
-  const workbook = buildTst6SheetWorkbook({
+  const workbook = buildTst10SheetWorkbook({
     mode: 'township',
     headerOrgTitle: `${DEPARTMENT_NAME_MM} (${townshipName})`,
     periodSubtitle: periodLabel,
