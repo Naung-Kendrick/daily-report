@@ -432,9 +432,23 @@ export function upsertPreviewReport(input: {
   entries: PopulationEntry[];
   expectedUpdatedAt?: string | null;
   callerRole?: 'hq_admin' | 'viewer' | 'township_user';
+  isZeroReport?: boolean;
 }): DailyReportWithEntries {
   if (input.callerRole === 'viewer') {
     throw new Error('UNAUTHORIZED: Viewer account is read-only.');
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const locks = JSON.parse(
+        window.localStorage.getItem('taang_preview_locked_periods_v1') || '{}'
+      ) as Record<string, { is_locked?: boolean }>;
+      const periodKey = input.report_date.slice(0, 7);
+      if (locks[periodKey]?.is_locked) {
+        throw new Error('ERROR_PERIOD_LOCKED');
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'ERROR_PERIOD_LOCKED') throw e;
+    }
   }
   const all = getPreviewReports();
   const existingIdx = all.findIndex(
@@ -483,6 +497,7 @@ export function upsertPreviewReport(input: {
     township_slug: getTownshipSlug(input.township_name),
     status: input.status,
     is_late: isLate,
+    is_zero_report: Boolean(input.isZeroReport),
     ...fees,
     remarks: input.remarks.trim(),
     hq_note: input.status === 'submitted' ? '' : existingIdx >= 0 ? all[existingIdx].hq_note : '',

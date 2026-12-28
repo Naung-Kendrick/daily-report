@@ -3,8 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, FileDown, FileSpreadsheet, Printer } from 'lucide-react';
-import { exportHqConsolidatedExcel, exportTownshipReportExcel } from '@/lib/excelExport';
-import { exportHqConsolidatedPdf, exportTownshipReportPdf } from '@/lib/pdfExport';
 import type { DailyReportWithEntries, HqPeriodType } from '@/types/report';
 
 interface PrintToolbarProps {
@@ -34,6 +32,9 @@ export function PrintToolbar({
   const handleExportExcel = async () => {
     setExportingExcel(true);
     try {
+      const { exportHqConsolidatedExcel, exportTownshipReportExcel } = await import(
+        '@/lib/excelExport'
+      );
       if (mode === 'township' && townshipReport) {
         await exportTownshipReportExcel(townshipReport, townshipReport.population_entries);
       } else if (mode === 'hq' && hqData) {
@@ -47,6 +48,9 @@ export function PrintToolbar({
   const handleExportPdf = async () => {
     setExportingPdf(true);
     try {
+      const { exportHqConsolidatedPdf, exportTownshipReportPdf } = await import(
+        '@/lib/pdfExport'
+      );
       if (mode === 'township' && townshipReport) {
         await exportTownshipReportPdf(townshipReport, townshipReport.population_entries);
       } else if (mode === 'hq' && hqData) {

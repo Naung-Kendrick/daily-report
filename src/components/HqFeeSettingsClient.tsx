@@ -3,6 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, Save, Settings } from 'lucide-react';
 import { BurmesePrintQaCard } from '@/components/BurmesePrintQaCard';
+import { HqAuditLogCard } from '@/components/HqAuditLogCard';
+import { HqJsonBackupCard } from '@/components/HqJsonBackupCard';
+import { HqLocationMergeCard } from '@/components/HqLocationMergeCard';
+import { HqMonthEndLockCard } from '@/components/HqMonthEndLockCard';
 import { MasterTownshipsManagerCard } from '@/components/MasterTownshipsManagerCard';
 import { FEE_RATES } from '@/constants/reportData';
 import { formatNumber, sanitizeInt } from '@/lib/format';
@@ -19,6 +23,7 @@ export function HqFeeSettingsClient({ profile }: { profile: Profile }) {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [auditRefreshTick, setAuditRefreshTick] = useState(0);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
@@ -197,8 +202,23 @@ export function HqFeeSettingsClient({ profile }: { profile: Profile }) {
         </form>
       </div>
 
+      {/* Month-End Lock & Pre-Lock Checklist */}
+      <HqMonthEndLockCard
+        actorName={profile.full_name || 'HQ Admin'}
+        onAuditChanged={() => setAuditRefreshTick((n) => n + 1)}
+      />
+
+      {/* Immutable Audit Log Viewer */}
+      <HqAuditLogCard refreshSignal={auditRefreshTick} />
+
+      {/* One-Click Full JSON Database Backup */}
+      <HqJsonBackupCard />
+
       {/* Master Township List Manager */}
       <MasterTownshipsManagerCard />
+
+      {/* HQ Location Cleanup & Merge Tool */}
+      <HqLocationMergeCard />
 
       {/* HQ Burmese Glyph & Print QA Tool */}
       <BurmesePrintQaCard />

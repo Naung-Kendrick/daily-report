@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   Banknote,
@@ -23,8 +24,13 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { HqAnalyticsCharts } from '@/components/HqAnalyticsCharts';
-import { LateBadge, ReportStatusBadge, ValidationBadge } from '@/components/StatusBadge';
+import { ChartSkeleton, KpiCardsSkeleton } from '@/components/ui/ChartSkeleton';
+import {
+  LateBadge,
+  ReportStatusBadge,
+  ValidationBadge,
+  ZeroReportBadge,
+} from '@/components/StatusBadge';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
 import { buildHqConsolidation } from '@/lib/consolidation';
 import {
@@ -32,7 +38,6 @@ import {
   isMasterEthnicity,
   normalizeEthnicityKey,
 } from '@/lib/ethnicityUtils';
-import { exportHqConsolidatedExcel } from '@/lib/excelExport';
 import {
   formatDateDDMMYYYY,
   formatNumber,
@@ -45,8 +50,12 @@ import {
   getSemiAnnualRangeYMD,
   getYearRangeYMD,
 } from '@/lib/yangonDate';
-import { exportHqConsolidatedPdf } from '@/lib/pdfExport';
 import { fetchMasterTownships, normalizeTownshipName } from '@/lib/masterTownships';
+
+const HqAnalyticsCharts = dynamic(
+  () => import('@/components/HqAnalyticsCharts').then((m) => m.HqAnalyticsCharts),
+  { ssr: false, loading: () => <ChartSkeleton heightClass="h-64" /> }
+);
 import { formatHqTelegramSummary } from '@/lib/textSummary';
 import {
   buildOriginTownshipSummary,
@@ -414,7 +423,10 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
     setExporting(true);
     setExportStatusText('စာရင်းအားလုံး စုစည်းနေပါသည်...');
     try {
-      const fullReports = await fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo);
+      const [fullReports, { exportHqConsolidatedExcel }] = await Promise.all([
+        fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo),
+        import('@/lib/excelExport'),
+      ]);
       await exportHqConsolidatedExcel({
         dateLabel,
         fromDate: effectiveFrom,
@@ -432,7 +444,10 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
     setPdfMenuOpen(false);
     setExportingPdf(true);
     try {
-      const fullReports = await fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo);
+      const [fullReports, { exportHqConsolidatedPdf }] = await Promise.all([
+        fetchAllReportsPaginatedForExport(effectiveFrom, effectiveTo),
+        import('@/lib/pdfExport'),
+      ]);
       const targetReports = fullReports.length > 0 ? fullReports : reports;
       if (includeDetails) {
         const detailCount = targetReports.reduce(
@@ -768,6 +783,9 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
       </div>
 
       {/* ==================== 5 KPI SUMMARY CARDS ==================== */}
+      {loading && reports.length === 0 ? (
+        <KpiCardsSkeleton count={4} />
+      ) : (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
@@ -842,6 +860,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
           <p className="mt-0.5 text-[11px] text-navy-100">Grand Total Revenue (MMK ကျပ်)</p>
         </div>
       </div>
+      )}
 
       {/* ==================== CLICKABLE 7-TOWNSHIP SUBMISSION STATUS ==================== */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
@@ -943,6 +962,11 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                             ? 'မူကြမ်း'
                             : 'မပေးပို့ရသေး'}
                   </span>
+                  {tr.has_zero_report && (
+                    <span className="rounded bg-teal-300 px-1.5 py-0.5 text-[10px] font-bold text-teal-950">
+                      လုပ်ငန်းမရှိ (Zero)
+                    </span>
+                  )}
                   {tr.has_late && (
                     <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
                       နောက်ကျ
@@ -1209,6 +1233,7 @@ export function HqDashboardClient({ profile }: HqDashboardClientProps) {
                     <td className="border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
                       <div className="flex flex-col items-center gap-1">
                         <ReportStatusBadge status={tr.latest_status} />
+                        {tr.has_zero_report && <ZeroReportBadge />}
                         {tr.has_late && <LateBadge />}
                       </div>
                     </td>

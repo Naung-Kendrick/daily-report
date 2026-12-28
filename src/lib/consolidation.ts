@@ -157,6 +157,8 @@ export function buildHqConsolidation(reports: DailyReportWithEntries[]): HqConso
 
     const late_count = tReports.filter((r) => r.is_late).length;
     const has_late = late_count > 0;
+    const zero_report_count = tReports.filter((r) => Boolean(r.is_zero_report)).length;
+    const has_zero_report = zero_report_count > 0;
 
     const statuses = tReports.map((r) => r.status);
     let latest_status: ReportStatus | 'pending' = 'pending';
@@ -199,6 +201,8 @@ export function buildHqConsolidation(reports: DailyReportWithEntries[]): HqConso
       statuses,
       has_late,
       late_count,
+      has_zero_report,
+      zero_report_count,
       hq_note: hqNoteJoined,
       entry_count: allEntries.length,
       households: popSums.households,

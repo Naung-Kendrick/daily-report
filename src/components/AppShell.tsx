@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { DEPARTMENT_NAME_MM } from '@/constants/reportData';
+import { clearAllClientCaches } from '@/lib/clientCache';
 import { clearLocalAccountCookie } from '@/lib/localAccounts';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { Profile } from '@/types/report';
@@ -127,6 +128,7 @@ export function AppShell({ profile, email, children }: AppShellProps) {
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
+      clearAllClientCaches();
       clearLocalAccountCookie();
       if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
         navigator.serviceWorker.controller?.postMessage({ type: 'CLEAR_RUNTIME_CACHE' });

@@ -25,9 +25,7 @@ import {
   fetchTownshipBaselineStats,
   type TownshipBaselineStats,
 } from '@/lib/anomalyWarnings';
-import { exportTownshipReportExcel } from '@/lib/excelExport';
 import { formatDateDDMMYYYY, formatNumber, getLocationLabel } from '@/lib/format';
-import { exportTownshipReportPdf } from '@/lib/pdfExport';
 import { updateReportReviewStatus } from '@/lib/reportsApi';
 import { formatTownshipTelegramSummary } from '@/lib/textSummary';
 import {
@@ -157,6 +155,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
   const handleExport = async () => {
     setExporting(true);
     try {
+      const { exportTownshipReportExcel } = await import('@/lib/excelExport');
       await exportTownshipReportExcel(report, entries);
     } finally {
       setExporting(false);
@@ -166,6 +165,7 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
   const handleExportPdf = async () => {
     setExportingPdf(true);
     try {
+      const { exportTownshipReportPdf } = await import('@/lib/pdfExport');
       await exportTownshipReportPdf(report, entries);
     } finally {
       setExportingPdf(false);

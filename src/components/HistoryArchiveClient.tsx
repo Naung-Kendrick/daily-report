@@ -18,14 +18,12 @@ import { LateBadge, ReportStatusBadge, ValidationBadge } from '@/components/Stat
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
-import { exportTownshipReportExcel } from '@/lib/excelExport';
 import {
   formatDateDDMMYYYY,
   formatNumber,
   getMonthStartIsoDate,
   getTodayIsoDate,
 } from '@/lib/format';
-import { exportTownshipReportPdf } from '@/lib/pdfExport';
 import { fetchReportsByDateRange } from '@/lib/reportsApi';
 import { formatTownshipTelegramSummary } from '@/lib/textSummary';
 import { sumPopulationEntries, validateReportEntries } from '@/lib/validation';
@@ -107,6 +105,7 @@ export function HistoryArchiveClient({
   const handleRowExport = async (rep: DailyReportWithEntries) => {
     setExportingId(rep.id);
     try {
+      const { exportTownshipReportExcel } = await import('@/lib/excelExport');
       await exportTownshipReportExcel(rep, rep.population_entries);
     } finally {
       setExportingId(null);
@@ -116,6 +115,7 @@ export function HistoryArchiveClient({
   const handleRowExportPdf = async (rep: DailyReportWithEntries) => {
     setExportingPdfId(rep.id);
     try {
+      const { exportTownshipReportPdf } = await import('@/lib/pdfExport');
       await exportTownshipReportPdf(rep, rep.population_entries);
     } finally {
       setExportingPdfId(null);

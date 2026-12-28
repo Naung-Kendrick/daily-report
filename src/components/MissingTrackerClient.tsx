@@ -13,7 +13,6 @@ import {
   X,
 } from 'lucide-react';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
-import { exportMissingTrackerExcel } from '@/lib/excelExport';
 import {
   formatDateDDMMYYYY,
   formatNumber,
@@ -158,6 +157,7 @@ export function MissingTrackerClient() {
       const monthLabel =
         selectedMonth === 'all' ? 'တစ်နှစ်လုံး (All Months)' : MONTH_NAMES_MM[selectedMonth - 1];
       const monthToken = selectedMonth === 'all' ? 'AllMonths' : `M${pad2(selectedMonth)}`;
+      const { exportMissingTrackerExcel } = await import('@/lib/excelExport');
       await exportMissingTrackerExcel({
         year: selectedYear,
         monthLabel,
@@ -287,6 +287,12 @@ export function MissingTrackerClient() {
               ပေးပို့ပြီး
             </span>
             <span className="inline-flex items-center gap-1">
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-teal-600 text-[10px] font-bold text-white">
+                0
+              </span>
+              လုပ်ငန်းမရှိ (Zero)
+            </span>
+            <span className="inline-flex items-center gap-1">
               <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-amber-500 text-white">
                 <Clock className="h-3 w-3" />
               </span>
@@ -348,23 +354,38 @@ export function MissingTrackerClient() {
                     }
 
                     if (sub) {
+                      const isZero = Boolean(sub.is_zero_report);
                       return (
                         <td
                           key={day}
                           className={`border border-slate-300 p-1 text-center dark:border-slate-700 ${
-                            sub.is_late
-                              ? 'bg-amber-50 dark:bg-amber-950/40'
-                              : 'bg-emerald-50 dark:bg-emerald-950/40'
+                            isZero
+                              ? 'bg-teal-50 dark:bg-teal-950/40'
+                              : sub.is_late
+                                ? 'bg-amber-50 dark:bg-amber-950/40'
+                                : 'bg-emerald-50 dark:bg-emerald-950/40'
                           }`}
                         >
                           <Link
                             href={`/reports/${sub.id}`}
-                            title={`${tw} (${formatDateDDMMYYYY(iso)}) — ${sub.is_late ? 'နောက်ကျပေးပို့မှု' : 'ပေးပို့ပြီး'}`}
+                            title={`${tw} (${formatDateDDMMYYYY(iso)}) — ${
+                              isZero
+                                ? 'လုပ်ငန်းမရှိ (Zero Report)'
+                                : sub.is_late
+                                  ? 'နောက်ကျပေးပို့မှု'
+                                  : 'ပေးပို့ပြီး'
+                            }`}
                             className={`inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold text-white transition hover:opacity-80 ${
-                              sub.is_late ? 'bg-amber-500' : 'bg-emerald-600'
+                              isZero
+                                ? 'bg-teal-600'
+                                : sub.is_late
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-600'
                             }`}
                           >
-                            {sub.is_late ? (
+                            {isZero ? (
+                              <span>0</span>
+                            ) : sub.is_late ? (
                               <Clock className="h-3 w-3" />
                             ) : (
                               <Check className="h-3 w-3" />

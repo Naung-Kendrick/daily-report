@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
+import { normalizeTownshipOrDistrict } from '@/lib/locationNormalizer';
 
 interface TownshipComboboxProps {
   value: string;
@@ -117,7 +118,8 @@ export function TownshipCombobox({
   }, [options, search]);
 
   const handleSelect = (name: string) => {
-    onChange(name);
+    const normalized = normalizeTownshipOrDistrict(name) || name.trim();
+    onChange(normalized);
     setOpen(false);
     setSearch('');
   };
@@ -261,7 +263,9 @@ export function TownshipCombobox({
                 className="mt-1 flex w-full items-center gap-1.5 rounded-md border border-dashed border-amber-400 bg-amber-50 px-2.5 py-2 text-left text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" />
-                <span>&ldquo;{search.trim()}&rdquo; ကို ထပ်တိုးအဖြစ် ရွေးမည်</span>
+                <span>
+                  &ldquo;{normalizeTownshipOrDistrict(search.trim()) || search.trim()}&rdquo; ကို ထပ်တိုးအဖြစ် ရွေးမည်
+                </span>
               </button>
             )}
           </div>

@@ -11,6 +11,7 @@ export function formatTownshipTelegramSummary(
     DailyReport,
     | 'township_name'
     | 'report_date'
+    | 'is_zero_report'
     | 'households_completed'
     | 'sc_male'
     | 'sc_female'
@@ -26,6 +27,16 @@ export function formatTownshipTelegramSummary(
   entries: PopulationEntry[],
   useMyanmarDigits = true
 ): string {
+  const dateText = formatDisplayDateDDMMYYYY(report.report_date);
+  const formattedDate = useMyanmarDigits ? toMyanmarDigits(dateText) : dateText;
+
+  if (report.is_zero_report) {
+    return [
+      `${report.township_name} — ${formattedDate} နေ့စဉ်စာရင်းအချုပ်`,
+      '• ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ (Zero Report)',
+    ].join('\n');
+  }
+
   const sums = sumPopulationEntries(entries);
   const households = sums.households || report.households_completed || 0;
   const popTotal = sums.pop_total || 0;
@@ -53,8 +64,6 @@ export function formatTownshipTelegramSummary(
   const grandTotalFee =
     report.grand_total_fee > 0 ? report.grand_total_fee : computedFees.grand_total_fee;
 
-  const dateText = formatDisplayDateDDMMYYYY(report.report_date);
-  const formattedDate = useMyanmarDigits ? toMyanmarDigits(dateText) : dateText;
   const fmt = (n: number) => formatNumberByScript(n, useMyanmarDigits);
 
   const isSmartCardOnly = households === 0 && popTotal === 0;

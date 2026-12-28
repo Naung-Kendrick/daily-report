@@ -32,6 +32,10 @@ yarn-error.log*
 .env*
 !.env.local.example
 
+# exported full database backups (never commit sensitive snapshots)
+TIG_FullBackup_*.json
+*.backup.json
+
 # vercel
 .vercel
 

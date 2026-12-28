@@ -61,6 +61,14 @@ export function LateBadge() {
   );
 }
 
+export function ZeroReportBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-300">
+      လုပ်ငန်းမရှိ (Zero)
+    </span>
+  );
+}
+
 export function ValidationBadge({
   isValid,
   compact = false,

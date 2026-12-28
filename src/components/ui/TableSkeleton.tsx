@@ -13,7 +13,7 @@ export function TableSkeleton({ rows = 5, columns = 6 }: TableSkeletonProps) {
     <div
       role="status"
       aria-label="စာရင်းများ ဖတ်ရှုနေပါသည်"
-      className="divide-y divide-slate-200 p-4 dark:divide-slate-800"
+      className="animate-pulse divide-y divide-slate-200 p-4 dark:divide-slate-800"
     >
       {Array.from({ length: rows }).map((_, rIdx) => (
         <div

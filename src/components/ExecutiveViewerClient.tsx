@@ -1,22 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import {
   ArrowLeft,
   Banknote,
@@ -36,12 +23,13 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import { ChartSkeleton } from '@/components/ui/ChartSkeleton';
 import { DEPARTMENT_NAME_MM } from '@/constants/reportData';
+import { clearAllClientCaches } from '@/lib/clientCache';
 import { buildHqConsolidation } from '@/lib/consolidation';
 import type { ExecutivePeriodType } from '@/lib/fileNaming';
 import { formatDateDDMMYYYY, formatNumber, getTodayIsoDate } from '@/lib/format';
 import { clearLocalAccountCookie } from '@/lib/localAccounts';
-import { exportExecutiveBriefingPdf } from '@/lib/pdfExport';
 import {
   buildOriginTownshipSummary,
   fetchHqMonthlyTrendRpc,
@@ -61,12 +49,15 @@ import type {
   Profile,
 } from '@/types/report';
 
+const ExecutiveViewerCharts = dynamic(
+  () => import('@/components/ExecutiveViewerCharts').then((m) => m.ExecutiveViewerCharts),
+  { ssr: false, loading: () => <ChartSkeleton heightClass="h-60" /> }
+);
+
 interface ExecutiveViewerClientProps {
   profile: Profile;
   email?: string;
 }
-
-type CompareMetric = 'population' | 'households' | 'smartCards' | 'revenue';
 
 const PERIOD_BUTTONS: Array<{ key: ExecutivePeriodType; label: string }> = [
   { key: 'daily', label: 'ယနေ့ (Today)' },
@@ -92,7 +83,6 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
   const [selectedQuarter, setSelectedQuarter] = useState<number>(currentQuarter);
 
   const [townshipViewTab, setTownshipViewTab] = useState<'office' | 'origin'>('office');
-  const [compareMetric, setCompareMetric] = useState<CompareMetric>('population');
   const [selectedOfficeDrawer, setSelectedOfficeDrawer] = useState<string | null>(null);
   const [allEthnicitiesModalOpen, setAllEthnicitiesModalOpen] = useState(false);
 
@@ -387,6 +377,7 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
   const handleDownloadPdf = async () => {
     setExportingPdf(true);
     try {
+      const { exportExecutiveBriefingPdf } = await import('@/lib/pdfExport');
       await exportExecutiveBriefingPdf({
         periodType,
         fromDate,
@@ -405,7 +396,11 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
+      clearAllClientCaches();
       clearLocalAccountCookie();
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.controller?.postMessage({ type: 'CLEAR_RUNTIME_CACHE' });
+      }
       if (isSupabaseConfigured()) {
         const supabase = createClient();
         await supabase.auth.signOut();
@@ -418,15 +413,6 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
   };
 
   const isDark = theme === 'dark';
-  const gridStroke = isDark ? '#1e293b' : '#e2e8f0';
-  const axisTickColor = isDark ? '#94a3b8' : '#475569';
-
-  const compareLabelMap: Record<CompareMetric, string> = {
-    population: 'လူဦးရေ',
-    households: 'အထစ',
-    smartCards: 'Smart Card',
-    revenue: 'ကောက်ခံငွေ (ကျပ်)',
-  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f1f5f9] text-slate-900 dark:bg-[#070b14] dark:text-slate-100">
@@ -750,6 +736,11 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
                             <span>မပေးပို့ရသေး</span>
                           )}
                         </span>
+                        {tr.has_zero_report && (
+                          <span className="inline-flex items-center rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-800 ring-1 ring-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800">
+                            လုပ်ငန်းမရှိ (Zero)
+                          </span>
+                        )}
                         {tr.has_late && (
                           <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
                             <Clock className="h-2.5 w-2.5" />
@@ -949,220 +940,17 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
             </div>
           </div>
 
-          {/* Row 2: Religion Donut + Ethnicity Horizontal Bar */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {/* Religion Breakdown Donut */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                ကိုးကွယ်သည့်ဘာသာ (၅ မျိုး)
-              </h3>
-              <div className="mt-4 grid items-center gap-4 sm:grid-cols-12">
-                <div className="h-52 sm:col-span-6">
-                  {religionChartData.length === 0 ? (
-                    <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                      စာရင်းမရှိသေးပါ
-                    </div>
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={religionChartData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={48}
-                          outerRadius={78}
-                          paddingAngle={2}
-                        >
-                          {religionChartData.map((entry) => (
-                            <Cell key={entry.name} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(val) => [
-                            `${formatNumber(Number(val ?? 0))} ဦး`,
-                            'လူဦးရေ',
-                          ]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
-                <div className="space-y-2 sm:col-span-6">
-                  {religionData.map((rel) => (
-                    <div
-                      key={rel.name}
-                      className="flex items-center justify-between text-xs tabular-nums"
-                    >
-                      <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-sm"
-                          style={{ backgroundColor: rel.color }}
-                        />
-                        <span>{rel.name}</span>
-                      </span>
-                      <span className="font-bold text-slate-900 dark:text-white">
-                        {formatNumber(rel.value)}{' '}
-                        <span className="font-normal text-slate-500">({rel.pct}%)</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Ethnicity Breakdown Top 8 + Others */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  လူမျိုးစုအလိုက် (Top 8 + အခြား)
-                </h3>
-                {activeEthnicitiesSorted.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setAllEthnicitiesModalOpen(true)}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-navy-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300"
-                  >
-                    လူမျိုးအားလုံး ကြည့်မည် ({activeEthnicitiesSorted.length})
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-3 h-56">
-                {ethnicityChartData.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                    လူမျိုးစာရင်း မရှိသေးပါ
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={ethnicityChartData}
-                      layout="vertical"
-                      margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} horizontal={false} />
-                      <XAxis type="number" tick={{ fontSize: 11, fill: axisTickColor }} />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={84}
-                        tick={{ fontSize: 11, fill: axisTickColor }}
-                      />
-                      <Tooltip
-                        formatter={(val) => [
-                          `${formatNumber(Number(val ?? 0))} ဦး`,
-                          'လူဦးရေ',
-                        ]}
-                      />
-                      <Bar dataKey="count" fill="#1e3a8a" radius={[0, 4, 4, 0]} barSize={16} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Row 3: 7-Township Comparison Bar Chart + Progress Trend Area Chart */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {/* Township Comparison */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  မြို့နယ် (၇) ခု နှိုင်းယှဉ်ချက်
-                </h3>
-                <div className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px] dark:bg-slate-900">
-                  {(
-                    [
-                      ['population', 'လူဦးရေ'],
-                      ['households', 'အထစ'],
-                      ['smartCards', 'Smart Card'],
-                      ['revenue', 'ကောက်ခံငွေ'],
-                    ] as Array<[CompareMetric, string]>
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setCompareMetric(key)}
-                      className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                        compareMetric === key
-                          ? 'bg-navy-700 text-white'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={comparisonData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: axisTickColor }} />
-                    <YAxis tick={{ fontSize: 11, fill: axisTickColor }} width={52} />
-                    <Tooltip
-                      formatter={(val) => [
-                        formatNumber(Number(val ?? 0)),
-                        compareLabelMap[compareMetric],
-                      ]}
-                    />
-                    <Bar
-                      dataKey={compareMetric}
-                      fill={compareMetric === 'revenue' ? '#059669' : '#1e3a8a'}
-                      radius={[4, 4, 0, 0]}
-                      barSize={28}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Progress Trend Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                ကာလအလိုက် တိုးတက်မှုနှုန်း (Population &amp; Smart Card Trend)
-              </h3>
-              <div className="mt-4 h-60">
-                {trendData.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                    ရွေးချယ်ထားသော ကာလအတွင်း စာရင်းမရှိသေးပါ
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trendData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: axisTickColor }} />
-                      <YAxis tick={{ fontSize: 11, fill: axisTickColor }} width={48} />
-                      <Tooltip
-                        formatter={(val, name) => [
-                          formatNumber(Number(val ?? 0)),
-                          String(name) === 'population' ? 'လူဦးရေ' : 'Smart Card',
-                        ]}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="population"
-                        stroke="#1e3a8a"
-                        fill="#1e3a8a"
-                        fillOpacity={0.14}
-                        strokeWidth={2}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="smartCards"
-                        stroke="#059669"
-                        fill="#059669"
-                        fillOpacity={0.14}
-                        strokeWidth={2}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </div>
-          </div>
+          {/* Rows 2 & 3: Lazy-Loaded Recharts Demographics & Trends */}
+          <ExecutiveViewerCharts
+            religionData={religionData}
+            religionChartData={religionChartData}
+            ethnicityChartData={ethnicityChartData}
+            activeEthnicitiesCount={activeEthnicitiesSorted.length}
+            onOpenAllEthnicities={() => setAllEthnicitiesModalOpen(true)}
+            comparisonData={comparisonData}
+            trendData={trendData}
+            isDark={isDark}
+          />
         </section>
       </main>
 

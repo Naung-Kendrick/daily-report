@@ -1,16 +1,16 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  Ban,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
-  Copy,
   Eye,
   FileDown,
   FileSpreadsheet,
@@ -28,16 +28,24 @@ import {
   Save,
   Search,
   Table2,
-  Trash2,
   Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
-import { LateBadge, ReportStatusBadge, ValidationBadge } from '@/components/StatusBadge';
+import {
+  Section1EntryRow,
+  Section2EthnicityRow,
+  type ReligionField,
+} from '@/components/EntryTableRows';
+import {
+  LateBadge,
+  ReportStatusBadge,
+  ValidationBadge,
+  ZeroReportBadge,
+} from '@/components/StatusBadge';
 import { TownshipPreviewModal } from '@/components/TownshipPreviewModal';
 import { EthnicityHeaderCombobox } from '@/components/ui/EthnicityHeaderCombobox';
 import { MyanmarNumericInput } from '@/components/ui/MyanmarNumericInput';
-import { TownshipCombobox } from '@/components/ui/TownshipCombobox';
 import { useGridNavigation } from '@/hooks/useGridNavigation';
 import {
   ADDITIONAL_ETHNICITIES,
@@ -53,7 +61,6 @@ import {
   fetchTownshipBaselineStats,
   type TownshipBaselineStats,
 } from '@/lib/anomalyWarnings';
-import { exportTownshipReportExcel } from '@/lib/excelExport';
 import { buildTownshipReportFilename } from '@/lib/fileNaming';
 import {
   formatNumber,
@@ -62,7 +69,19 @@ import {
   getTodayIsoDate,
 } from '@/lib/format';
 import { formatTownshipTelegramSummary } from '@/lib/textSummary';
-import { exportTownshipReportPdf } from '@/lib/pdfExport';
+import {
+  fetchPeriodLockStatus,
+  type LockedPeriodRecord,
+} from '@/lib/governanceApi';
+import {
+  findFuzzyLocationSuggestion,
+  type FuzzyLocationMatch,
+} from '@/lib/locationFuzzy';
+import {
+  buildTownshipLocationIndexMap,
+  fetchSharedLocationSuggestions,
+  type LocationSuggestionRecord,
+} from '@/lib/locationSuggestionsApi';
 import { fetchMasterTownships } from '@/lib/masterTownships';
 import {
   cacheTownshipLocations,
@@ -74,7 +93,6 @@ import {
   ConflictError,
   fetchFeeSettings,
   fetchReportByDateAndTownship,
-  fetchTownshipLocationSuggestions,
   saveDailyReport,
   type ConflictCode,
 } from '@/lib/reportsApi';
@@ -92,7 +110,6 @@ import { formatDisplayDateDDMMYYYY } from '@/lib/yangonDate';
 import type {
   DailyReportWithEntries,
   FeeSettings,
-  LocationSuggestions,
   PopulationEntry,
   Profile,
   ReportStatus,
@@ -114,10 +131,16 @@ export function TownshipEntryForm({
   const router = useRouter();
   const isHq = profile.role === 'hq_admin';
 
+  const validProfileTownship =
+    profile.township_name &&
+    (OFFICIAL_TOWNSHIPS as readonly string[]).includes(profile.township_name)
+      ? profile.township_name
+      : undefined;
+
   const defaultTownship =
     initialReport?.township_name ||
     initialTownship ||
-    profile.township_name ||
+    validProfileTownship ||
     OFFICIAL_TOWNSHIPS[0];
 
   const [reportId, setReportId] = useState<string | undefined>(initialReport?.id);
@@ -144,6 +167,12 @@ export function TownshipEntryForm({
   const [remarks, setRemarks] = useState<string>(initialReport?.remarks ?? '');
   const [hqNote, setHqNote] = useState<string>(initialReport?.hq_note ?? '');
   const [isLateReport, setIsLateReport] = useState<boolean>(Boolean(initialReport?.is_late));
+  const [isZeroReport, setIsZeroReport] = useState<boolean>(
+    Boolean(initialReport?.is_zero_report)
+  );
+  const [periodLockInfo, setPeriodLockInfo] = useState<LockedPeriodRecord | null>(null);
+  const [zeroModalOpen, setZeroModalOpen] = useState<boolean>(false);
+  const [zeroReason, setZeroReason] = useState<string>('ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ');
 
   // Snapshot / Active Fee Rates
   const [feeRates, setFeeRates] = useState<FeeSettings>({
@@ -153,15 +182,18 @@ export function TownshipEntryForm({
     rate_sc_bag: initialReport?.rate_sc_bag ?? FEE_RATES.SC_BAG_MMK,
   });
 
-  // Location Autocomplete Suggestions & Master Township List
+  // Shared DB Location Autocomplete Suggestions, Session Memory & Master Township List
   const [masterTownshipNames, setMasterTownshipNames] = useState<string[]>([
     ...OFFICIAL_TOWNSHIPS,
   ]);
-  const [locSuggestions, setLocSuggestions] = useState<LocationSuggestions>({
-    wards: [],
-    villageTracts: [],
-    villages: [],
-  });
+  const [sharedLocationRecords, setSharedLocationRecords] = useState<LocationSuggestionRecord[]>(
+    []
+  );
+  const [sessionLocationRecords, setSessionLocationRecords] = useState<LocationSuggestionRecord[]>(
+    []
+  );
+  const [fuzzyHints, setFuzzyHints] = useState<Record<string, FuzzyLocationMatch>>({});
+  const [tractFlashKeys, setTractFlashKeys] = useState<Record<string, boolean>>({});
 
   // Offline Auto-Save & Online Status
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -192,7 +224,9 @@ export function TownshipEntryForm({
 
   const todayMyanmar = getTodayIsoDate();
   const isBackdated = reportDate < todayMyanmar;
-  const draftStorageKey = `draft_${getTownshipSlug(townshipName)}_${reportDate}`;
+  const userDraftScope = (profile.id || 'user').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 8) || 'user';
+  const legacyDraftStorageKey = `draft_${getTownshipSlug(townshipName)}_${reportDate}`;
+  const draftStorageKey = `draft_${userDraftScope}_${getTownshipSlug(townshipName)}_${reportDate}`;
 
   // Ethnicity matrix UX state
   const DEFAULT_PINNED_ETHNICITIES = useMemo(
@@ -221,12 +255,6 @@ export function TownshipEntryForm({
   const [customEthName, setCustomEthName] = useState('');
 
   // Quick Fill Remainder focus tracking
-  type ReligionField =
-    | 'rel_buddhist'
-    | 'rel_christian'
-    | 'rel_islam'
-    | 'rel_hindu'
-    | 'rel_animist';
   const [focusedRelCell, setFocusedRelCell] = useState<{
     rowIdx: number;
     field: ReligionField;
@@ -249,21 +277,43 @@ export function TownshipEntryForm({
   );
   const [expandedIssueRow, setExpandedIssueRow] = useState<string | null>(null);
 
+  const isPeriodLocked = Boolean(periodLockInfo?.is_locked);
   const isLocked =
-    profile.role === 'viewer' || (!isHq && (status === 'submitted' || status === 'approved'));
+    profile.role === 'viewer' ||
+    isPeriodLocked ||
+    (!isHq && (status === 'submitted' || status === 'approved'));
 
   // Escape key closes active utility modals
   useEffect(() => {
-    if (!copyConflictModal && !pinModalOpen && conflictModal !== 'CONFLICT_STALE_VERSION') return;
+    if (
+      !copyConflictModal &&
+      !pinModalOpen &&
+      !zeroModalOpen &&
+      conflictModal !== 'CONFLICT_STALE_VERSION'
+    )
+      return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (copyConflictModal) setCopyConflictModal(null);
       if (pinModalOpen) setPinModalOpen(false);
+      if (zeroModalOpen && savingMode === null) setZeroModalOpen(false);
       if (conflictModal === 'CONFLICT_STALE_VERSION') setConflictModal(null);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [copyConflictModal, pinModalOpen, conflictModal]);
+  }, [copyConflictModal, pinModalOpen, zeroModalOpen, savingMode, conflictModal]);
+
+  // Check if selected report_date falls inside a Month-End Locked period
+  useEffect(() => {
+    let cancelled = false;
+    const periodKey = reportDate.slice(0, 7);
+    fetchPeriodLockStatus(periodKey).then((info) => {
+      if (!cancelled) setPeriodLockInfo(info);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [reportDate]);
 
   // Online / Offline listener
   useEffect(() => {
@@ -328,16 +378,192 @@ export function TownshipEntryForm({
     };
   }, []);
 
-  // Load location autocomplete suggestions for current township
+  // Load shared DB-backed location autocomplete suggestions (with localStorage offline cache)
   useEffect(() => {
     let cancelled = false;
-    fetchTownshipLocationSuggestions(townshipName).then((s) => {
-      if (!cancelled) setLocSuggestions(s);
+    fetchSharedLocationSuggestions().then((records) => {
+      if (!cancelled) setSharedLocationRecords(records);
     });
     return () => {
       cancelled = true;
     };
-  }, [townshipName]);
+  }, []);
+
+  const dbLocationIndexByTownship = useMemo(
+    () => buildTownshipLocationIndexMap(sharedLocationRecords),
+    [sharedLocationRecords]
+  );
+
+  const locationIndexByTownship = useMemo(
+    () => buildTownshipLocationIndexMap([...sharedLocationRecords, ...sessionLocationRecords]),
+    [sharedLocationRecords, sessionLocationRecords]
+  );
+
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+
+  const triggerTractFlash = useCallback((clientKey: string) => {
+    setTractFlashKeys((prev) => ({ ...prev, [clientKey]: true }));
+    window.setTimeout(() => {
+      setTractFlashKeys((prev) => {
+        if (!prev[clientKey]) return prev;
+        const next = { ...prev };
+        delete next[clientKey];
+        return next;
+      });
+    }, 1600);
+  }, []);
+
+  const handleLocationCommit = useCallback(
+    (
+      rowIdx: number,
+      field: 'ward' | 'village_tract' | 'village',
+      normalizedValue: string
+    ) => {
+      const currentRow = entriesRef.current[rowIdx];
+      if (!currentRow) return;
+      const rowTw = (currentRow.entry_township || '').trim() || townshipName;
+      const hintKey = `${currentRow.clientKey}:${field}`;
+
+      let autoFilledTract = '';
+      if (
+        field === 'village' &&
+        normalizedValue &&
+        !(currentRow.village_tract || '').trim()
+      ) {
+        const twIdx = locationIndexByTownship.get(rowTw);
+        const uniqueTract = twIdx?.uniqueTractByVillage.get(normalizedValue);
+        if (uniqueTract) {
+          autoFilledTract = uniqueTract;
+        }
+      }
+
+      setEntries((prev) =>
+        prev.map((r, i) => {
+          if (i !== rowIdx) return r;
+          const updated = { ...r, [field]: normalizedValue };
+          if (autoFilledTract && !(r.village_tract || '').trim()) {
+            updated.village_tract = autoFilledTract;
+          }
+          return updated;
+        })
+      );
+
+      if (autoFilledTract) {
+        triggerTractFlash(currentRow.clientKey);
+      }
+
+      // Root-name fuzzy spelling warning (checked against existing DB records in same township)
+      if (!normalizedValue) {
+        setFuzzyHints((prev) => {
+          if (!(hintKey in prev)) return prev;
+          const next = { ...prev };
+          delete next[hintKey];
+          return next;
+        });
+        return;
+      }
+
+      const dbTwIdx = dbLocationIndexByTownship.get(rowTw);
+      const dbCandidates =
+        field === 'ward'
+          ? dbTwIdx?.wards || []
+          : field === 'village_tract'
+            ? dbTwIdx?.villageTracts || []
+            : dbTwIdx?.villages || [];
+
+      const match = findFuzzyLocationSuggestion({
+        field,
+        value: normalizedValue,
+        candidates: dbCandidates,
+      });
+
+      setFuzzyHints((prev) => {
+        const next = { ...prev };
+        if (match) {
+          next[hintKey] = match;
+        } else {
+          delete next[hintKey];
+        }
+        return next;
+      });
+
+      // Immediately include newly entered location in current session's in-memory suggestions
+      const nextWard = field === 'ward' ? normalizedValue : currentRow.ward;
+      const nextTract =
+        field === 'village_tract'
+          ? normalizedValue
+          : autoFilledTract || currentRow.village_tract;
+      const nextVillage = field === 'village' ? normalizedValue : currentRow.village;
+
+      setSessionLocationRecords((prev) => [
+        ...prev,
+        {
+          entry_township: rowTw,
+          ward: nextWard,
+          village_tract: nextTract,
+          village: nextVillage,
+          usage_count: 1,
+        },
+      ]);
+    },
+    [townshipName, locationIndexByTownship, dbLocationIndexByTownship, triggerTractFlash]
+  );
+
+  const handleAcceptFuzzyHint = useCallback(
+    (
+      rowIdx: number,
+      field: 'ward' | 'village_tract' | 'village',
+      suggestedName: string
+    ) => {
+      const currentRow = entriesRef.current[rowIdx];
+      if (!currentRow) return;
+      const hintKey = `${currentRow.clientKey}:${field}`;
+      const rowTw = (currentRow.entry_township || '').trim() || townshipName;
+
+      let autoFilledTract = '';
+      if (field === 'village' && !(currentRow.village_tract || '').trim()) {
+        const uniqueTract = locationIndexByTownship
+          .get(rowTw)
+          ?.uniqueTractByVillage.get(suggestedName);
+        if (uniqueTract) autoFilledTract = uniqueTract;
+      }
+
+      setEntries((prev) =>
+        prev.map((r, i) => {
+          if (i !== rowIdx) return r;
+          const updated = { ...r, [field]: suggestedName };
+          if (autoFilledTract && !(r.village_tract || '').trim()) {
+            updated.village_tract = autoFilledTract;
+          }
+          return updated;
+        })
+      );
+
+      if (autoFilledTract) {
+        triggerTractFlash(currentRow.clientKey);
+      }
+
+      setFuzzyHints((prev) => {
+        const next = { ...prev };
+        delete next[hintKey];
+        return next;
+      });
+    },
+    [townshipName, locationIndexByTownship, triggerTractFlash]
+  );
+
+  const handleDismissFuzzyHint = useCallback(
+    (clientKey: string, field: 'ward' | 'village_tract' | 'village') => {
+      const hintKey = `${clientKey}:${field}`;
+      setFuzzyHints((prev) => {
+        const next = { ...prev };
+        delete next[hintKey];
+        return next;
+      });
+    },
+    []
+  );
 
   // Load 30-day historical baseline stats for soft anomaly spike detection
   useEffect(() => {
@@ -362,7 +588,92 @@ export function TownshipEntryForm({
     };
   }, [initialReport?.id]);
 
-  // Auto-save offline draft to localStorage every 2 seconds
+  // Stale localStorage draft cleanup on mount (purge drafts older than 30 days)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const MAX_DRAFT_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    try {
+      const staleKeys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (!key || !key.startsWith('draft_')) continue;
+        const raw = window.localStorage.getItem(key);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw) as { savedAt?: string };
+          const ts = parsed?.savedAt ? Date.parse(parsed.savedAt) : NaN;
+          if (!Number.isFinite(ts) || now - ts > MAX_DRAFT_AGE_MS) {
+            staleKeys.push(key);
+          }
+        } catch {
+          staleKeys.push(key);
+        }
+      }
+      for (const k of staleKeys) {
+        window.localStorage.removeItem(k);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  // Keep latest draft snapshot in a ref so beforeunload/visibilitychange flushes synchronously
+  const latestDraftSnapshotRef = useRef<{
+    key: string;
+    canSave: boolean;
+    payload: {
+      entries: PopulationEntry[];
+      scMale: number;
+      scFemale: number;
+      hhBagQty: number;
+      scBagQty: number;
+      remarks: string;
+      baseServerUpdatedAt: string | null;
+    };
+  } | null>(null);
+
+  latestDraftSnapshotRef.current = {
+    key: draftStorageKey,
+    canSave: !isLocked && !loadingExisting,
+    payload: {
+      entries,
+      scMale,
+      scFemale,
+      hhBagQty,
+      scBagQty,
+      remarks,
+      baseServerUpdatedAt: serverUpdatedAt,
+    },
+  };
+
+  // Flush pending offline draft immediately when user closes/hides the tab
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const flushDraftNow = () => {
+      const snap = latestDraftSnapshotRef.current;
+      if (!snap || !snap.canSave) return;
+      try {
+        window.localStorage.setItem(
+          snap.key,
+          JSON.stringify({ ...snap.payload, savedAt: new Date().toISOString() })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushDraftNow();
+    };
+    window.addEventListener('beforeunload', flushDraftNow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('beforeunload', flushDraftNow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  // Debounced offline draft auto-save (600ms) so typing never blocks on synchronous JSON.stringify
   useEffect(() => {
     if (typeof window === 'undefined' || isLocked || loadingExisting) return;
     const timer = window.setTimeout(() => {
@@ -382,7 +693,7 @@ export function TownshipEntryForm({
       } catch {
         // Ignore storage quota errors
       }
-    }, 2000);
+    }, 600);
     return () => window.clearTimeout(timer);
   }, [
     entries,
@@ -400,6 +711,7 @@ export function TownshipEntryForm({
   const handleClearLocalDraft = () => {
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(draftStorageKey);
+      window.localStorage.removeItem(legacyDraftStorageKey);
     }
     setRestoredFromLocal(false);
     setLastLocalSaved(null);
@@ -431,6 +743,7 @@ export function TownshipEntryForm({
           setStatus(existing.status);
           setServerUpdatedAt(existing.updated_at || null);
           setIsLateReport(Boolean(existing.is_late));
+          setIsZeroReport(Boolean(existing.is_zero_report));
           setFeeRates({
             rate_hh: existing.rate_hh,
             rate_sc: existing.rate_sc,
@@ -468,6 +781,7 @@ export function TownshipEntryForm({
           setStatus('draft');
           setServerUpdatedAt(null);
           setIsLateReport(false);
+          setIsZeroReport(false);
           setFeeRates(activeFees);
           setHqNote('');
           setJustSubmitted(false);
@@ -476,7 +790,9 @@ export function TownshipEntryForm({
           let restored = false;
           if (typeof window !== 'undefined') {
             try {
-              const raw = window.localStorage.getItem(draftStorageKey);
+              const raw =
+                window.localStorage.getItem(draftStorageKey) ||
+                window.localStorage.getItem(legacyDraftStorageKey);
               if (raw) {
                 const parsed = JSON.parse(raw) as {
                   entries?: PopulationEntry[];
@@ -541,7 +857,7 @@ export function TownshipEntryForm({
     return () => {
       cancelled = true;
     };
-  }, [reportDate, townshipName, initialReport?.id, draftStorageKey]);
+  }, [reportDate, townshipName, initialReport?.id, draftStorageKey, legacyDraftStorageKey]);
 
   // Real-time Validation, Smart Card–Only Detection, Soft Anomaly Warnings & Sums
   const activeEntries = useMemo(() => filterActivePopulationRows(entries), [entries]);
@@ -667,72 +983,107 @@ export function TownshipEntryForm({
     return list.filter((e) => e.toLowerCase().includes(q));
   }, [ethSearch, visibleEthnicities]);
 
-  const updateRowField = <K extends keyof PopulationEntry>(
-    index: number,
-    field: K,
-    value: PopulationEntry[K]
-  ) => {
-    if (isLocked) return;
-    setEntries((prev) =>
-      prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row))
-    );
-  };
+  const updateRowField = useCallback(
+    <K extends keyof PopulationEntry>(
+      index: number,
+      field: K,
+      value: PopulationEntry[K]
+    ) => {
+      if (isLocked) return;
+      setEntries((prev) =>
+        prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row))
+      );
+    },
+    [isLocked]
+  );
 
-  const updateRowEthnicityNumber = (index: number, ethName: string, num: number) => {
-    if (isLocked) return;
-    setEntries((prev) =>
-      prev.map((row, idx) => {
-        if (idx !== index) return row;
-        const nextEth = { ...(row.ethnicities || {}) };
-        if (num > 0) {
-          nextEth[ethName] = num;
-        } else {
-          delete nextEth[ethName];
-        }
-        return { ...row, ethnicities: nextEth };
-      })
-    );
-  };
+  const updateRowEthnicityNumber = useCallback(
+    (index: number, ethName: string, num: number) => {
+      if (isLocked) return;
+      setEntries((prev) =>
+        prev.map((row, idx) => {
+          if (idx !== index) return row;
+          const nextEth = { ...(row.ethnicities || {}) };
+          if (num > 0) {
+            nextEth[ethName] = num;
+          } else {
+            delete nextEth[ethName];
+          }
+          return { ...row, ethnicities: nextEth };
+        })
+      );
+    },
+    [isLocked]
+  );
 
-  const handleQuickFillReligion = (rowIdx: number, field: ReligionField) => {
-    if (isLocked) return;
-    setEntries((prev) =>
-      prev.map((row, idx) => {
-        if (idx !== rowIdx) return row;
-        const popTotal = (row.pop_male || 0) + (row.pop_female || 0);
-        const relSum =
-          (row.rel_buddhist || 0) +
-          (row.rel_christian || 0) +
-          (row.rel_islam || 0) +
-          (row.rel_hindu || 0) +
-          (row.rel_animist || 0);
-        const remaining = popTotal - relSum;
-        if (remaining <= 0) return row;
-        return { ...row, [field]: (row[field] || 0) + remaining };
-      })
-    );
-  };
+  const handleQuickFillReligion = useCallback(
+    (rowIdx: number, field: ReligionField) => {
+      if (isLocked) return;
+      setEntries((prev) =>
+        prev.map((row, idx) => {
+          if (idx !== rowIdx) return row;
+          const popTotal = (row.pop_male || 0) + (row.pop_female || 0);
+          const relSum =
+            (row.rel_buddhist || 0) +
+            (row.rel_christian || 0) +
+            (row.rel_islam || 0) +
+            (row.rel_hindu || 0) +
+            (row.rel_animist || 0);
+          const remaining = popTotal - relSum;
+          if (remaining <= 0) return row;
+          return { ...row, [field]: (row[field] || 0) + remaining };
+        })
+      );
+    },
+    [isLocked]
+  );
 
-  const handleQuickFillEthnicity = (rowIdx: number, ethName: string) => {
-    if (isLocked) return;
-    setEntries((prev) =>
-      prev.map((row, idx) => {
-        if (idx !== rowIdx) return row;
-        const popTotal = (row.pop_male || 0) + (row.pop_female || 0);
-        const ethSum = sumEthnicities(row.ethnicities);
-        const remaining = popTotal - ethSum;
-        if (remaining <= 0) return row;
-        const nextEth = { ...(row.ethnicities || {}) };
-        nextEth[ethName] = (Number(nextEth[ethName]) || 0) + remaining;
-        return { ...row, ethnicities: nextEth };
-      })
-    );
-  };
+  const handleQuickFillEthnicity = useCallback(
+    (rowIdx: number, ethName: string) => {
+      if (isLocked) return;
+      setEntries((prev) =>
+        prev.map((row, idx) => {
+          if (idx !== rowIdx) return row;
+          const popTotal = (row.pop_male || 0) + (row.pop_female || 0);
+          const ethSum = sumEthnicities(row.ethnicities);
+          const remaining = popTotal - ethSum;
+          if (remaining <= 0) return row;
+          const nextEth = { ...(row.ethnicities || {}) };
+          nextEth[ethName] = (Number(nextEth[ethName]) || 0) + remaining;
+          return { ...row, ethnicities: nextEth };
+        })
+      );
+    },
+    [isLocked]
+  );
 
-  const handleAddRow = () => {
+  const handleFocusRelField = useCallback(
+    (rowIdx: number, field: ReligionField | null) => {
+      if (field === null) {
+        setFocusedRelCell((prev) => (prev?.rowIdx === rowIdx ? null : prev));
+      } else {
+        setFocusedRelCell({ rowIdx, field });
+      }
+    },
+    []
+  );
+
+  const handleFocusEth = useCallback((rowIdx: number, eth: string | null) => {
+    if (eth === null) {
+      setFocusedEthCell((prev) => (prev?.rowIdx === rowIdx ? null : prev));
+    } else {
+      setFocusedEthCell({ rowIdx, eth });
+    }
+  }, []);
+
+  const handleToggleExpandRow = useCallback((clientKey: string) => {
+    setExpandedIssueRow((prev) => (prev === clientKey ? null : clientKey));
+  }, []);
+
+  const handleAddRow = useCallback(() => {
     if (isLocked) return;
     setEntries((prev) => [...prev, createEmptyPopulationEntry(prev.length, townshipName)]);
-  };
+  }, [isLocked, townshipName]);
 
   const { handleGridKeyDown: handleSection1KeyDown } = useGridNavigation({
     gridId: 's1',
@@ -878,32 +1229,38 @@ export function TownshipEntryForm({
     }
   };
 
-  const handleDuplicateRow = (index: number) => {
-    if (isLocked) return;
-    setEntries((prev) => {
-      const src = prev[index];
-      const copy = {
-        ...createEmptyPopulationEntry(prev.length, src.entry_township || townshipName),
-        entry_township: src.entry_township || townshipName,
-        ward: src.ward,
-        village_tract: src.village_tract,
-        village: src.village,
-      };
-      const next = [...prev];
-      next.splice(index + 1, 0, copy);
-      return next.map((r, i) => ({ ...r, row_order: i }));
-    });
-  };
+  const handleDuplicateRow = useCallback(
+    (index: number) => {
+      if (isLocked) return;
+      setEntries((prev) => {
+        const src = prev[index];
+        const copy = {
+          ...createEmptyPopulationEntry(prev.length, src.entry_township || townshipName),
+          entry_township: src.entry_township || townshipName,
+          ward: src.ward,
+          village_tract: src.village_tract,
+          village: src.village,
+        };
+        const next = [...prev];
+        next.splice(index + 1, 0, copy);
+        return next.map((r, i) => ({ ...r, row_order: i }));
+      });
+    },
+    [isLocked, townshipName]
+  );
 
-  const handleRemoveRow = (index: number) => {
-    if (isLocked) return;
-    setEntries((prev) => {
-      if (prev.length <= 1) {
-        return [createEmptyPopulationEntry(0, townshipName)];
-      }
-      return prev.filter((_, i) => i !== index).map((r, i) => ({ ...r, row_order: i }));
-    });
-  };
+  const handleRemoveRow = useCallback(
+    (index: number) => {
+      if (isLocked) return;
+      setEntries((prev) => {
+        if (prev.length <= 1) {
+          return [createEmptyPopulationEntry(0, townshipName)];
+        }
+        return prev.filter((_, i) => i !== index).map((r, i) => ({ ...r, row_order: i }));
+      });
+    },
+    [isLocked, townshipName]
+  );
 
   const handleAddEthnicityColumn = (ethName: string) => {
     const trimmed = normalizeEthnicityKey(ethName);
@@ -996,6 +1353,7 @@ export function TownshipEntryForm({
     setPreviewOpen(false);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(draftStorageKey);
+      window.localStorage.removeItem(legacyDraftStorageKey);
     }
     setRestoredFromLocal(false);
     setLoadingExisting(true);
@@ -1006,6 +1364,7 @@ export function TownshipEntryForm({
         setStatus(latest.status);
         setServerUpdatedAt(latest.updated_at || null);
         setIsLateReport(Boolean(latest.is_late));
+        setIsZeroReport(Boolean(latest.is_zero_report));
         setFeeRates({
           rate_hh: latest.rate_hh,
           rate_sc: latest.rate_sc,
@@ -1084,6 +1443,7 @@ export function TownshipEntryForm({
       setStatus(saved.status);
       setServerUpdatedAt(saved.updated_at || null);
       setIsLateReport(Boolean(saved.is_late));
+      setIsZeroReport(Boolean(saved.is_zero_report));
       setHqNote(saved.hq_note || '');
       cacheTownshipLocations(townshipName, reportDate, activeEntries);
       setEntries(
@@ -1098,6 +1458,7 @@ export function TownshipEntryForm({
       if (targetStatus === 'submitted') {
         if (typeof window !== 'undefined') {
           window.localStorage.removeItem(draftStorageKey);
+          window.localStorage.removeItem(legacyDraftStorageKey);
         }
         setRestoredFromLocal(false);
         setLastLocalSaved(null);
@@ -1116,7 +1477,22 @@ export function TownshipEntryForm({
     } catch (err) {
       if (err instanceof ConflictError) {
         setPreviewOpen(false);
-        setConflictModal(err.code);
+        if (err.code === 'ERROR_PERIOD_LOCKED') {
+          setPeriodLockInfo({
+            period_key: reportDate.slice(0, 7),
+            is_locked: true,
+            locked_at: new Date().toISOString(),
+            locked_by: null,
+            last_action_reason: null,
+            updated_at: new Date().toISOString(),
+          });
+          setToast({
+            type: 'error',
+            message: `${reportDate.slice(0, 4)} ခုနှစ် ${Number(reportDate.slice(5, 7))} လပိုင်း လချုပ်စာရင်းကို ရုံးချုပ်မှ ပိတ်သိမ်းပြီးဖြစ်၍ ထည့်သွင်း/ပြင်ဆင်၍ မရပါ။`,
+          });
+        } else {
+          setConflictModal(err.code);
+        }
       } else {
         setToast({
           type: 'error',
@@ -1135,6 +1511,7 @@ export function TownshipEntryForm({
     township_slug: getTownshipSlug(townshipName),
     status,
     is_late: isLateReport,
+    is_zero_report: isZeroReport,
     ...fees,
     remarks,
     hq_note: hqNote,
@@ -1143,9 +1520,91 @@ export function TownshipEntryForm({
     updated_at: new Date().toISOString(),
   });
 
+  const handleSubmitZeroReport = async () => {
+    if (isLocked || savingMode !== null) return;
+    setToast(null);
+    setSavingMode('submitted');
+    try {
+      const cleanReason =
+        zeroReason.trim() || 'ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ';
+      const saved = await saveDailyReport({
+        reportId,
+        report_date: reportDate,
+        township_name: townshipName,
+        status: 'submitted',
+        rate_hh: feeRates.rate_hh,
+        rate_sc: feeRates.rate_sc,
+        rate_hh_bag: feeRates.rate_hh_bag,
+        rate_sc_bag: feeRates.rate_sc_bag,
+        sc_male: 0,
+        sc_female: 0,
+        hh_bag_qty: 0,
+        sc_bag_qty: 0,
+        remarks: cleanReason,
+        submitted_by: profile.id,
+        entries: [],
+        expectedUpdatedAt: serverUpdatedAt,
+        callerRole: profile.role,
+        isZeroReport: true,
+      });
+
+      setReportId(saved.id);
+      setStatus(saved.status);
+      setServerUpdatedAt(saved.updated_at || null);
+      setIsLateReport(Boolean(saved.is_late));
+      setIsZeroReport(true);
+      setEntries([createEmptyPopulationEntry(0, townshipName)]);
+      setScMale(0);
+      setScFemale(0);
+      setHhBagQty(0);
+      setScBagQty(0);
+      setRemarks(saved.remarks || cleanReason);
+      setHqNote('');
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(draftStorageKey);
+        window.localStorage.removeItem(legacyDraftStorageKey);
+      }
+      setRestoredFromLocal(false);
+      setLastLocalSaved(null);
+      setZeroModalOpen(false);
+      setJustSubmitted(true);
+      setToast({
+        type: 'success',
+        message: `${townshipName} (${reportDate}) — လုပ်ငန်းမရှိ (Zero Report) အဖြစ် ရုံးချုပ်သို့ ပေးပို့ပြီးပါပြီ။`,
+      });
+      router.refresh();
+    } catch (err) {
+      setZeroModalOpen(false);
+      if (err instanceof ConflictError && err.code === 'ERROR_PERIOD_LOCKED') {
+        setPeriodLockInfo({
+          period_key: reportDate.slice(0, 7),
+          is_locked: true,
+          locked_at: new Date().toISOString(),
+          locked_by: null,
+          last_action_reason: null,
+          updated_at: new Date().toISOString(),
+        });
+        setToast({
+          type: 'error',
+          message: `${reportDate.slice(0, 4)} ခုနှစ် ${Number(reportDate.slice(5, 7))} လပိုင်း လချုပ်စာရင်းကို ရုံးချုပ်မှ ပိတ်သိမ်းပြီးဖြစ်၍ ထည့်သွင်း/ပြင်ဆင်၍ မရပါ။`,
+        });
+      } else if (err instanceof ConflictError) {
+        setConflictModal(err.code);
+      } else {
+        setToast({
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Zero Report ပေးပို့၍မရပါ။',
+        });
+      }
+    } finally {
+      setSavingMode(null);
+    }
+  };
+
   const handleExportExcel = async () => {
     setExporting(true);
     try {
+      const { exportTownshipReportExcel } = await import('@/lib/excelExport');
       await exportTownshipReportExcel(buildCurrentReportObject(), entries);
     } finally {
       setExporting(false);
@@ -1195,6 +1654,7 @@ export function TownshipEntryForm({
   const handleExportPdf = async () => {
     setExportingPdf(true);
     try {
+      const { exportTownshipReportPdf } = await import('@/lib/pdfExport');
       await exportTownshipReportPdf(buildCurrentReportObject(), entries);
     } catch (err) {
       setToast({
@@ -1285,6 +1745,19 @@ export function TownshipEntryForm({
 
                 <button
                   type="button"
+                  onClick={() => {
+                    setZeroReason(remarks.trim() || 'ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ');
+                    setZeroModalOpen(true);
+                  }}
+                  disabled={savingMode !== null || status === 'submitted' || status === 'approved'}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-300 bg-teal-50/80 px-3 text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100 disabled:opacity-50 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200 dark:hover:bg-teal-900/50"
+                >
+                  <Ban className="h-3.5 w-3.5" />
+                  <span>ယနေ့ လုပ်ငန်းမရှိပါ (Zero Report)</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => handleSave('draft')}
                   disabled={savingMode !== null}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -1313,6 +1786,7 @@ export function TownshipEntryForm({
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
           <div className="flex flex-wrap items-center gap-2">
             <ReportStatusBadge status={status} />
+            {isZeroReport && <ZeroReportBadge />}
             {isLateReport && <LateBadge />}
             <ValidationBadge
               isValid={validation.isValid}
@@ -1394,8 +1868,19 @@ export function TownshipEntryForm({
           </div>
         )}
 
-        {/* Locked Notice */}
-        {isLocked && (
+        {/* Month-End Locked Period Banner */}
+        {isPeriodLocked && (
+          <div className="mt-4 flex items-center gap-2.5 rounded-lg border-2 border-red-300 bg-red-50 px-3.5 py-3 text-xs font-semibold text-red-900 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200">
+            <Lock className="h-4 w-4 shrink-0 text-red-700 dark:text-red-300" />
+            <span>
+              {reportDate.slice(0, 4)} ခုနှစ် {reportDate.slice(5, 7)} လပိုင်း
+              လချုပ်စာရင်းကို ရုံးချုပ်မှ ပိတ်သိမ်းပြီးဖြစ်၍ ထည့်သွင်း/ပြင်ဆင်၍ မရပါ
+            </span>
+          </div>
+        )}
+
+        {/* Locked Notice (Submitted/Approved by Township) */}
+        {isLocked && !isPeriodLocked && (
           <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-blue-300 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200">
             <Lock className="h-4 w-4 shrink-0" />
             <span>
@@ -1758,412 +2243,37 @@ export function TownshipEntryForm({
             </thead>
             <tbody>
               {entries.map((row, idx) => {
-                const res = fullRowValidation.rowResults[idx];
-                const rowAnomalies = anomalies.rowWarnings[idx] || [];
-                const hasRowAnomalies = rowAnomalies.length > 0;
-                const u16Total = (row.u16_male || 0) + (row.u16_female || 0);
-                const a1660Total = (row.a16_60_male || 0) + (row.a16_60_female || 0);
-                const o60Total = (row.o60_male || 0) + (row.o60_female || 0);
-                const relRemaining = res.popTotal - res.religionSum;
-                const isExpanded = expandedIssueRow === row.clientKey;
-
-                const religionCols: Array<{
-                  field: ReligionField;
-                  colIdx: number;
-                  label: string;
-                }> = [
-                    { field: 'rel_buddhist', colIdx: 13, label: 'ဗုဒ္ဓ' },
-                    { field: 'rel_christian', colIdx: 14, label: 'ခရစ်ယာန်' },
-                    { field: 'rel_islam', colIdx: 15, label: 'အစ္စလာမ်' },
-                    { field: 'rel_hindu', colIdx: 16, label: 'ဟိန္ဒူ' },
-                    { field: 'rel_animist', colIdx: 17, label: 'နတ်' },
-                  ];
-
+                const rowTw = (row.entry_township || '').trim() || townshipName;
                 return (
-                  <React.Fragment key={row.clientKey}>
-                    <tr
-                      className={`transition ${!res.isValid
-                          ? 'bg-red-50/50 dark:bg-red-950/20'
-                          : hasRowAnomalies
-                            ? 'bg-amber-50/40 dark:bg-amber-950/15'
-                            : idx % 2 === 1
-                              ? 'bg-slate-50/60 dark:bg-slate-900/30'
-                              : 'bg-white dark:bg-transparent'
-                        }`}
-                    >
-                      <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold text-slate-600 tabular-nums dark:border-slate-700 dark:text-slate-300">
-                        {idx + 1}
-                      </td>
-                      <td className="min-w-[168px] border border-slate-300 bg-amber-50/30 p-1 dark:border-slate-700 dark:bg-amber-950/10">
-                        <TownshipCombobox
-                          disabled={isLocked}
-                          value={row.entry_township ?? ''}
-                          options={masterTownshipNames}
-                          placeholder={townshipName}
-                          onChange={(nextVal) => updateRowField(idx, 'entry_township', nextVal)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={0}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <input
-                          type="text"
-                          list="ward-suggestions"
-                          disabled={isLocked}
-                          value={row.ward}
-                          onChange={(e) => updateRowField(idx, 'ward', e.target.value)}
-                          onKeyDown={handleSection1KeyDown}
-                          data-grid-id="s1"
-                          data-row={String(idx)}
-                          data-col="1"
-                          placeholder="ရပ်ကွက်"
-                          className="cell-input-text"
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <input
-                          type="text"
-                          list="village-tract-suggestions"
-                          disabled={isLocked}
-                          value={row.village_tract}
-                          onChange={(e) => updateRowField(idx, 'village_tract', e.target.value)}
-                          onKeyDown={handleSection1KeyDown}
-                          data-grid-id="s1"
-                          data-row={String(idx)}
-                          data-col="2"
-                          placeholder="အုပ်စု"
-                          className="cell-input-text"
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <input
-                          type="text"
-                          list="village-suggestions"
-                          disabled={isLocked}
-                          value={row.village}
-                          onChange={(e) => updateRowField(idx, 'village', e.target.value)}
-                          onKeyDown={handleSection1KeyDown}
-                          data-grid-id="s1"
-                          data-row={String(idx)}
-                          data-col="3"
-                          placeholder="ကျေးရွာ"
-                          className="cell-input-text"
-                        />
-                      </td>
-                      <td className="border border-slate-300 border-r-2 border-r-slate-300 p-1 dark:border-slate-700 dark:border-r-slate-600">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.households}
-                          onValueChange={(v) => updateRowField(idx, 'households', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={4}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-
-                      {/* Population M/F/Total */}
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.pop_male}
-                          onValueChange={(v) => updateRowField(idx, 'pop_male', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={5}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.pop_female}
-                          onValueChange={(v) => updateRowField(idx, 'pop_female', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={6}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50">
-                        {res.popTotal > 0 ? (
-                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-navy-700/10 px-2 py-0.5 text-sm font-bold text-blue-900 dark:bg-blue-800/60 dark:text-blue-100">
-                            {formatNumber(res.popTotal)}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
-                        )}
-                      </td>
-
-                      {/* U16 */}
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.u16_male}
-                          onValueChange={(v) => updateRowField(idx, 'u16_male', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={7}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.u16_female}
-                          onValueChange={(v) => updateRowField(idx, 'u16_female', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={8}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70">
-                        {u16Total > 0 ? (
-                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
-                            {formatNumber(u16Total)}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
-                        )}
-                      </td>
-
-                      {/* 16-60 */}
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.a16_60_male}
-                          onValueChange={(v) => updateRowField(idx, 'a16_60_male', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={9}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.a16_60_female}
-                          onValueChange={(v) => updateRowField(idx, 'a16_60_female', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={10}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70">
-                        {a1660Total > 0 ? (
-                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
-                            {formatNumber(a1660Total)}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
-                        )}
-                      </td>
-
-                      {/* Over 60 */}
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.o60_male}
-                          onValueChange={(v) => updateRowField(idx, 'o60_male', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={11}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <MyanmarNumericInput
-                          disabled={isLocked}
-                          value={row.o60_female}
-                          onValueChange={(v) => updateRowField(idx, 'o60_female', v)}
-                          gridId="s1"
-                          rowIndex={idx}
-                          colIndex={12}
-                          onKeyDown={handleSection1KeyDown}
-                        />
-                      </td>
-                      <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 dark:bg-slate-800/70">
-                        {o60Total > 0 ? (
-                          <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
-                            {formatNumber(o60Total)}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
-                        )}
-                      </td>
-
-                      {/* 5 Religions with Quick Fill Remainder (+X ဖြည့်) */}
-                      {religionCols.map(({ field, colIdx, label }, relIndex) => {
-                        const isFocused =
-                          focusedRelCell?.rowIdx === idx && focusedRelCell?.field === field;
-                        const showQuickFill =
-                          !isLocked && isFocused && res.popTotal > 0 && relRemaining > 0;
-                        const isLastReligion = relIndex === religionCols.length - 1;
-                        return (
-                          <td
-                            key={field}
-                            className={`relative border border-slate-300 p-1 dark:border-slate-700 ${isLastReligion
-                                ? 'border-r-2 border-r-slate-300 dark:border-r-slate-600'
-                                : ''
-                              }`}
-                          >
-                            {showQuickFill && (
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
-                                  handleQuickFillReligion(idx, field);
-                                }}
-                                title={`လက်ကျန် +${relRemaining} ဦးကို ${label} ထဲသို့ ဖြည့်မည် (Alt+F)`}
-                                className="absolute -top-6 right-0.5 z-20 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm hover:bg-emerald-800"
-                              >
-                                <Plus className="h-2.5 w-2.5" />
-                                <span>{formatNumber(relRemaining)} ဖြည့်</span>
-                              </button>
-                            )}
-                            <MyanmarNumericInput
-                              disabled={isLocked}
-                              value={row[field]}
-                              onValueChange={(v) => updateRowField(idx, field, v)}
-                              gridId="s1"
-                              rowIndex={idx}
-                              colIndex={colIdx}
-                              ariaLabel={label}
-                              onFocus={() => setFocusedRelCell({ rowIdx: idx, field })}
-                              onBlur={() =>
-                                setFocusedRelCell((prev) =>
-                                  prev?.rowIdx === idx && prev?.field === field ? null : prev
-                                )
-                              }
-                              onKeyDown={(e) => {
-                                if (e.altKey && e.key.toLowerCase() === 'f') {
-                                  e.preventDefault();
-                                  handleQuickFillReligion(idx, field);
-                                  return;
-                                }
-                                handleSection1KeyDown(e);
-                              }}
-                            />
-                          </td>
-                        );
-                      })}
-
-                      {/* Row Validation Status + Soft Amber Warning Badge */}
-                      <td className="border border-slate-300 px-1.5 py-1 text-center dark:border-slate-700">
-                        <div className="flex flex-col items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            onClick={() =>
-                              setExpandedIssueRow(isExpanded ? null : row.clientKey)
-                            }
-                            title={
-                              res.isValid
-                                ? 'စစ်ဆေးချက် ၅ ချက်လုံး ကိုက်ညီပါသည်'
-                                : res.issues.map((i) => i.message).join('\n')
-                            }
-                            className="inline-flex items-center justify-center"
-                          >
-                            <ValidationBadge isValid={res.isValid} compact />
-                          </button>
-                          {hasRowAnomalies && (
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={() =>
-                                setExpandedIssueRow(isExpanded ? null : row.clientKey)
-                              }
-                              title={rowAnomalies.map((w) => w.message).join('\n')}
-                              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/60 dark:text-amber-300"
-                            >
-                              <AlertTriangle className="h-3 w-3" />
-                              <span>သတိပြုရန် ({rowAnomalies.length})</span>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Remarks */}
-                      <td className="border border-slate-300 p-1 dark:border-slate-700">
-                        <input
-                          type="text"
-                          disabled={isLocked}
-                          value={row.remarks}
-                          onChange={(e) => updateRowField(idx, 'remarks', e.target.value)}
-                          onKeyDown={handleSection1KeyDown}
-                          data-grid-id="s1"
-                          data-row={String(idx)}
-                          data-col="18"
-                          placeholder="မှတ်ချက်"
-                          className="cell-input-text"
-                        />
-                      </td>
-
-                      {/* Actions */}
-                      {!isLocked && (
-                        <td className="border border-slate-300 px-1 py-1 text-center dark:border-slate-700">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={() => handleDuplicateRow(idx)}
-                              title="Duplicate location row"
-                              className="rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-navy-700 dark:hover:bg-slate-700"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={() => handleRemoveRow(idx)}
-                              title="Remove row"
-                              className="rounded p-1 text-slate-500 hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-950"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-
-                    {/* Expandable inline mismatch & soft warning breakdown */}
-                    {(!res.isValid || hasRowAnomalies) && isExpanded && (
-                      <tr className={!res.isValid ? 'bg-red-50 dark:bg-red-950/40' : 'bg-amber-50 dark:bg-amber-950/30'}>
-                        <td
-                          colSpan={isLocked ? 25 : 26}
-                          className="border border-slate-300 px-4 py-2 text-xs dark:border-slate-700"
-                        >
-                          <div className="space-y-1.5">
-                            {!res.isValid && (
-                              <div className="flex flex-wrap gap-x-5 gap-y-1 text-red-800 dark:text-red-200">
-                                {res.issues.map((issue) => (
-                                  <span key={issue.code} className="inline-flex items-center gap-1">
-                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                                    {issue.message}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                            {hasRowAnomalies && (
-                              <div className="flex flex-wrap gap-x-5 gap-y-1 text-amber-900 dark:text-amber-200">
-                                {rowAnomalies.map((w, wi) => (
-                                  <span key={`${w.code}-${wi}`} className="inline-flex items-center gap-1">
-                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                                    <span>[သတိပြုရန်] {w.message}</span>
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
+                  <Section1EntryRow
+                    key={row.clientKey}
+                    row={row}
+                    idx={idx}
+                    isLocked={isLocked}
+                    townshipName={townshipName}
+                    masterTownshipNames={masterTownshipNames}
+                    twIndex={locationIndexByTownship.get(rowTw)}
+                    wardFuzzy={fuzzyHints[`${row.clientKey}:ward`] || null}
+                    tractFuzzy={fuzzyHints[`${row.clientKey}:village_tract`] || null}
+                    villageFuzzy={fuzzyHints[`${row.clientKey}:village`] || null}
+                    tractFlash={Boolean(tractFlashKeys[row.clientKey])}
+                    res={fullRowValidation.rowResults[idx]}
+                    rowAnomalies={anomalies.rowWarnings[idx] || []}
+                    isExpanded={expandedIssueRow === row.clientKey}
+                    focusedRelField={
+                      focusedRelCell?.rowIdx === idx ? focusedRelCell.field : null
+                    }
+                    onUpdateField={updateRowField}
+                    onLocationCommit={handleLocationCommit}
+                    onAcceptFuzzy={handleAcceptFuzzyHint}
+                    onDismissFuzzy={handleDismissFuzzyHint}
+                    onQuickFillReligion={handleQuickFillReligion}
+                    onFocusRelField={handleFocusRelField}
+                    onToggleExpand={handleToggleExpandRow}
+                    onDuplicateRow={handleDuplicateRow}
+                    onRemoveRow={handleRemoveRow}
+                    onKeyDown={handleSection1KeyDown}
+                  />
                 );
               })}
             </tbody>
@@ -2470,142 +2580,22 @@ export function TownshipEntryForm({
               </tr>
             </thead>
             <tbody>
-              {entries.map((row, idx) => {
-                const res = fullRowValidation.rowResults[idx];
-                const ethSum = sumEthnicities(row.ethnicities);
-                const ethMatch = ethSum === res.popTotal;
-                const diff = ethSum - res.popTotal;
-                const ethRemaining = res.popTotal - ethSum;
-                const defaultFillEth =
-                  focusedEthCell?.rowIdx === idx
-                    ? focusedEthCell.eth
-                    : visibleEthnicities[0];
-
-                return (
-                  <tr
-                    key={row.clientKey}
-                    className={
-                      !ethMatch
-                        ? 'bg-red-50/40 dark:bg-red-950/20'
-                        : idx % 2 === 1
-                          ? 'bg-slate-50/60 dark:bg-slate-900/30'
-                          : 'bg-white dark:bg-transparent'
-                    }
-                  >
-                    <td className="sticky left-0 z-20 w-10 min-w-[40px] border border-slate-300 bg-white px-2 py-1.5 text-center font-semibold tabular-nums dark:border-slate-700 dark:bg-[#0c1322]">
-                      {idx + 1}
-                    </td>
-                    <td className="sticky left-10 z-20 min-w-[136px] border border-slate-300 border-r-2 border-r-slate-300 bg-white px-2.5 py-1.5 text-left font-semibold text-navy-800 dark:border-slate-700 dark:border-r-slate-600 dark:bg-[#0c1322] dark:text-navy-200">
-                      <span className="line-clamp-1">
-                        {(row.entry_township || '').trim() || townshipName}
-                      </span>
-                    </td>
-                    <td className="border border-slate-300 px-2.5 py-1.5 text-left font-medium text-slate-800 dark:border-slate-700 dark:text-slate-200">
-                      <span className="line-clamp-1">
-                        {[row.ward, row.village_tract, row.village].filter(Boolean).join(' / ') || '-'}
-                      </span>
-                    </td>
-                    <td className="border border-slate-300 bg-slate-100 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:bg-slate-800/70">
-                      {res.popTotal > 0 ? (
-                        <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-slate-200/90 px-2 py-0.5 text-sm font-bold text-slate-900 dark:bg-slate-700 dark:text-white">
-                          {formatNumber(res.popTotal)}
-                        </span>
-                      ) : (
-                        <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
-                      )}
-                    </td>
-                    <td
-                      className={`border border-slate-300 border-r-2 border-r-slate-300 px-1.5 py-1.5 text-center tabular-nums dark:border-slate-700 dark:border-r-slate-600 ${ethMatch
-                          ? 'bg-blue-100/60 dark:bg-blue-950/50'
-                          : 'bg-red-100/80 dark:bg-red-950/60'
-                        }`}
-                    >
-                      <div className="flex flex-col items-center gap-0.5">
-                        {ethSum > 0 || !ethMatch ? (
-                          <span
-                            className={`inline-flex min-w-[2rem] items-center justify-center rounded-full px-2 py-0.5 text-sm font-bold ${ethMatch
-                                ? 'bg-navy-700/10 text-blue-900 dark:bg-blue-800/60 dark:text-blue-100'
-                                : 'bg-red-200/90 text-red-900 dark:bg-red-900/80 dark:text-red-100'
-                              }`}
-                          >
-                            {formatNumber(ethSum)}
-                            {!ethMatch && (
-                              <span className="ml-1 text-[10px]">
-                                ({diff > 0 ? `+${diff}` : diff})
-                              </span>
-                            )}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
-                        )}
-                        {!isLocked && res.popTotal > 0 && ethRemaining > 0 && defaultFillEth && (
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            onClick={() => handleQuickFillEthnicity(idx, defaultFillEth)}
-                            title={`လက်ကျန် +${ethRemaining} ဦးကို ${defaultFillEth} ထဲသို့ ဖြည့်မည်`}
-                            className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white hover:bg-emerald-700"
-                          >
-                            +{formatNumber(ethRemaining)} ({defaultFillEth})
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                    {visibleEthnicities.map((eth, ethColIdx) => {
-                      const val = Number(row.ethnicities?.[eth] || 0);
-                      const isFocused =
-                        focusedEthCell?.rowIdx === idx && focusedEthCell?.eth === eth;
-                      const showQuickFill =
-                        !isLocked && isFocused && res.popTotal > 0 && ethRemaining > 0;
-                      return (
-                        <td
-                          key={eth}
-                          className="relative border border-slate-300 p-1 dark:border-slate-700"
-                        >
-                          {showQuickFill && (
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                handleQuickFillEthnicity(idx, eth);
-                              }}
-                              title={`လက်ကျန် +${ethRemaining} ဦးကို ${eth} ထဲသို့ ဖြည့်မည် (Alt+F)`}
-                              className="absolute -top-6 right-0.5 z-20 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm hover:bg-emerald-800"
-                            >
-                              <Plus className="h-2.5 w-2.5" />
-                              <span>{formatNumber(ethRemaining)} ဖြည့်</span>
-                            </button>
-                          )}
-                          <MyanmarNumericInput
-                            disabled={isLocked}
-                            value={val}
-                            onValueChange={(v) => updateRowEthnicityNumber(idx, eth, v)}
-                            gridId="s2"
-                            rowIndex={idx}
-                            colIndex={ethColIdx}
-                            ariaLabel={eth}
-                            onFocus={() => setFocusedEthCell({ rowIdx: idx, eth })}
-                            onBlur={() =>
-                              setFocusedEthCell((prev) =>
-                                prev?.rowIdx === idx && prev?.eth === eth ? null : prev
-                              )
-                            }
-                            onKeyDown={(e) => {
-                              if (e.altKey && e.key.toLowerCase() === 'f') {
-                                e.preventDefault();
-                                handleQuickFillEthnicity(idx, eth);
-                                return;
-                              }
-                              handleSection2KeyDown(e);
-                            }}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
+              {entries.map((row, idx) => (
+                <Section2EthnicityRow
+                  key={row.clientKey}
+                  row={row}
+                  idx={idx}
+                  isLocked={isLocked}
+                  townshipName={townshipName}
+                  popTotal={fullRowValidation.rowResults[idx]?.popTotal ?? 0}
+                  visibleEthnicities={visibleEthnicities}
+                  focusedEth={focusedEthCell?.rowIdx === idx ? focusedEthCell.eth : null}
+                  onUpdateEthnicity={updateRowEthnicityNumber}
+                  onQuickFillEthnicity={handleQuickFillEthnicity}
+                  onFocusEth={handleFocusEth}
+                  onKeyDown={handleSection2KeyDown}
+                />
+              ))}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-t-slate-400 bg-slate-200/70 font-bold text-slate-900 tabular-nums dark:border-t-slate-500 dark:bg-slate-800 dark:text-white">
@@ -2846,22 +2836,6 @@ export function TownshipEntryForm({
           </div>
         </div>
       </section>
-      {/* Location Autocomplete Datalists */}
-      <datalist id="ward-suggestions">
-        {locSuggestions.wards.map((w) => (
-          <option key={w} value={w} />
-        ))}
-      </datalist>
-      <datalist id="village-tract-suggestions">
-        {locSuggestions.villageTracts.map((vt) => (
-          <option key={vt} value={vt} />
-        ))}
-      </datalist>
-      <datalist id="village-suggestions">
-        {locSuggestions.villages.map((v) => (
-          <option key={v} value={v} />
-        ))}
-      </datalist>
 
       {/* Copy Previous Day Locations Conflict Confirmation Dialog */}
       {copyConflictModal && (
@@ -3144,6 +3118,87 @@ export function TownshipEntryForm({
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>အကြိုကြည့်ရှုစစ်ဆေးပြီး ပေးပို့မည်</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Zero-Activity Report Confirmation Modal */}
+      {zeroModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ယနေ့ လုပ်ငန်းမရှိပါ (Zero Report) အတည်ပြုချက်"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Ban className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  ယနေ့ လုပ်ငန်းမရှိပါ (Zero Report) ပေးပို့မည်
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={savingMode !== null}
+                onClick={() => setZeroModalOpen(false)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 p-5 text-xs text-slate-700 dark:text-slate-300">
+              <p>
+                <strong>{townshipName}</strong> ({formatDisplayDateDDMMYYYY(reportDate)})
+                အတွက် လုပ်ငန်းဆောင်ရွက်မှု မရှိကြောင်း (Zero Report) ရုံးချုပ်သို့
+                ပေးပို့မည်ဖြစ်ပါသည်။
+              </p>
+
+              {(hasUserEnteredRows(entries) || scMale > 0 || scFemale > 0 || hhBagQty > 0 || scBagQty > 0) && (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    သတိပြုရန်: လက်ရှိ ဖောင်ထဲတွင် ဖြည့်ထားသော ရပ်ကွက်/ရွာ စာရင်း သို့မဟုတ်
+                    Smart Card ဂဏန်းများကို ဖျက်၍ ၀ (Zero Report) အဖြစ်
+                    ပေးပို့မည်ဖြစ်ပါသည်။
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block font-semibold text-slate-800 dark:text-slate-200">
+                  အကြောင်းရင်း / မှတ်ချက် (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={zeroReason}
+                  onChange={(e) => setZeroReason(e.target.value)}
+                  placeholder="ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-navy-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+              <button
+                type="button"
+                disabled={savingMode !== null}
+                onClick={() => setZeroModalOpen(false)}
+                className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                မလုပ်တော့ပါ
+              </button>
+              <button
+                type="button"
+                disabled={savingMode !== null}
+                onClick={handleSubmitZeroReport}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+              >
+                {savingMode === 'submitted' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>Zero Report ပေးပို့မည်</span>
               </button>
             </div>
           </div>

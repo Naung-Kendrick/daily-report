@@ -18,6 +18,12 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const SAFE_IMAGE_DATA_URI_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function isSafeImageDataUri(uri: string): boolean {
+  return Boolean(uri) && SAFE_IMAGE_DATA_URI_RE.test(uri);
+}
+
 // TST Official Report Palette (Burmese-Only, High Contrast Light Mode, Systematic Center Alignment)
 const TBL =
   'width:100%;border-collapse:collapse;font-size:9.5px;line-height:1.68;font-variant-numeric:tabular-nums;color:#000000;';
@@ -63,7 +69,7 @@ function buildTitleBanner(
   return `
     <div style="background:#1f3864;color:#ffffff;padding:${isFirstPage ? '10px 14px' : '7px 14px'};border-radius:4px 4px 0 0;display:flex;align-items:center;justify-content:center;gap:12px;">
       ${
-        isFirstPage && logoDataUri
+        isFirstPage && isSafeImageDataUri(logoDataUri)
           ? `<img src="${logoDataUri}" alt="Logo" style="width:42px;height:42px;object-fit:contain;background:#ffffff;border-radius:50%;padding:2px;flex-shrink:0;" />`
           : ''
       }

@@ -38,6 +38,12 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const SAFE_IMAGE_DATA_URI_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function isSafeImageDataUri(uri: string): boolean {
+  return Boolean(uri) && SAFE_IMAGE_DATA_URI_RE.test(uri);
+}
+
 const FONT_STACK = "'Pyidaungsu', 'Noto Sans Myanmar', 'Myanmar Text', sans-serif";
 const TBL_STYLE =
   'width:100%;border-collapse:collapse;font-size:9.5px;line-height:1.7;font-variant-numeric:tabular-nums;color:#000000;';
@@ -85,7 +91,7 @@ async function getOfficialLogoDataUri(): Promise<string> {
 }
 
 function buildOfficialHeaderHtml(line1: string, line2: string, logoDataUri: string): string {
-  const logoImg = logoDataUri
+  const logoImg = isSafeImageDataUri(logoDataUri)
     ? `<img src="${logoDataUri}" alt="IDTL Logo" style="width:46px;height:46px;object-fit:contain;flex-shrink:0;" />`
     : '';
   return `
@@ -929,7 +935,7 @@ export async function exportExecutiveBriefingPdf(params: {
   const html = `
     <div style="text-align:center;border-bottom:2px solid #1b365d;padding-bottom:10px;margin-bottom:12px;">
       ${
-        logoDataUri
+        isSafeImageDataUri(logoDataUri)
           ? `<img src="${logoDataUri}" alt="Logo" style="width:46px;height:46px;object-fit:contain;margin:0 auto 5px;display:block;" />`
           : ''
       }

@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { FileDown, Printer, Type } from 'lucide-react';
 import { DEPARTMENT_NAME_MM } from '@/constants/reportData';
-import { exportBurmeseGlyphQaPdf } from '@/lib/pdfExport';
 
 const QA_SAMPLES = [
   'ခိုလုံလီရှော',
@@ -25,6 +24,7 @@ export function BurmesePrintQaCard() {
     setTestingPdf(true);
     setError(null);
     try {
+      const { exportBurmeseGlyphQaPdf } = await import('@/lib/pdfExport');
       await exportBurmeseGlyphQaPdf();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'QA PDF ထုတ်ယူ၍မရပါ။');

@@ -1,20 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import {
   Banknote,
   CalendarDays,
@@ -30,13 +17,12 @@ import {
   Users,
 } from 'lucide-react';
 import { OFFICIAL_TOWNSHIPS } from '@/constants/reportData';
+import { ChartSkeleton, KpiCardsSkeleton } from '@/components/ui/ChartSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { isMasterEthnicity } from '@/lib/ethnicityUtils';
-import { exportTownshipPeriodExcel } from '@/lib/excelExport';
 import type { TownshipPeriodType } from '@/lib/fileNaming';
 import { formatDateDDMMYYYY, formatNumber, getMonthStartIsoDate, getTodayIsoDate } from '@/lib/format';
-import { exportTownshipPeriodPdf } from '@/lib/pdfExport';
 import { fetchTownshipReportsPaginated } from '@/lib/reportsApi';
 import { computeTownshipPeriodAnalytics } from '@/lib/townshipDashboardStats';
 import {
@@ -47,6 +33,11 @@ import {
 } from '@/lib/yangonDate';
 import type { DailyReportWithEntries, Profile } from '@/types/report';
 
+const TownshipAnalyticsCharts = dynamic(
+  () => import('@/components/TownshipAnalyticsCharts').then((m) => m.TownshipAnalyticsCharts),
+  { ssr: false, loading: () => <ChartSkeleton heightClass="h-64" /> }
+);
+
 const PERIOD_TABS: Array<{ key: TownshipPeriodType; mm: string; en: string }> = [
   { key: 'monthly', mm: 'လချုပ်', en: 'Monthly' },
   { key: 'quarterly', mm: '၃ လချုပ်', en: 'Quarterly' },
@@ -54,17 +45,6 @@ const PERIOD_TABS: Array<{ key: TownshipPeriodType; mm: string; en: string }> = 
   { key: 'annual', mm: 'နှစ်ချုပ်', en: 'Annual' },
   { key: 'custom', mm: 'ရက်ပိုင်းရွေးရန်', en: 'Custom' },
 ];
-
-type ChartMetric = 'households' | 'population' | 'smartCards' | 'revenue';
-
-const METRIC_OPTIONS: Array<{ key: ChartMetric; label: string; color: string }> = [
-  { key: 'population', label: 'လူဦးရေ', color: '#1E3A8A' },
-  { key: 'households', label: 'အထစ', color: '#1A5B9C' },
-  { key: 'smartCards', label: 'Smart Card', color: '#228B22' },
-  { key: 'revenue', label: 'ကောက်ခံငွေ (ကျပ်)', color: '#D4AF37' },
-];
-
-const DONUT_COLORS = ['#1E3A8A', '#1A5B9C', '#228B22', '#D4AF37', '#0F766E', '#475569', '#0891B2'];
 
 interface TownshipDashboardClientProps {
   profile: Profile;
@@ -94,8 +74,6 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [chartMetric, setChartMetric] = useState<ChartMetric>('population');
-  const [chartStyle, setChartStyle] = useState<'bar' | 'area'>('bar');
   const [villageSearch, setVillageSearch] = useState<string>('');
   const [originFilter, setOriginFilter] = useState<string>('all');
   const [showAllEthnicities, setShowAllEthnicities] = useState<boolean>(false);
@@ -243,12 +221,10 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
     ? stats.allEthnicitiesOrder
     : stats.nonZeroEthnicities;
 
-  const activeMetricConfig =
-    METRIC_OPTIONS.find((m) => m.key === chartMetric) || METRIC_OPTIONS[0];
-
   const handleExportExcel = async () => {
     setExportingExcel(true);
     try {
+      const { exportTownshipPeriodExcel } = await import('@/lib/excelExport');
       await exportTownshipPeriodExcel({
         townshipName,
         periodType,
@@ -278,6 +254,7 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
     }
     setExportingPdf(true);
     try {
+      const { exportTownshipPeriodPdf } = await import('@/lib/pdfExport');
       await exportTownshipPeriodPdf({
         townshipName,
         periodType,
@@ -503,6 +480,9 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
       </div>
 
       {/* ==================== 5 KPI SUMMARY CARDS ==================== */}
+      {loading && reports.length === 0 ? (
+        <KpiCardsSkeleton count={4} />
+      ) : (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
           <div className="flex items-center justify-between">
@@ -581,189 +561,14 @@ export function TownshipDashboardClient({ profile }: TownshipDashboardClientProp
           </p>
         </div>
       </div>
+      )}
 
-      {/* ==================== INTERACTIVE CHARTS ==================== */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* Daily Progress Chart */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7 dark:border-slate-800 dark:bg-[#0c1322]">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                နေ့စဉ် လုပ်ငန်းတိုးတက်မှု ဂရပ် (Daily Progress)
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {activeMetricConfig.label} — ရက်အလိုက် ပြောင်းလဲမှု
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {METRIC_OPTIONS.map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => setChartMetric(m.key)}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                    chartMetric === m.key
-                      ? 'bg-navy-700 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setChartStyle((s) => (s === 'bar' ? 'area' : 'bar'))}
-                className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
-              >
-                {chartStyle === 'bar' ? 'Area' : 'Bar'}
-              </button>
-            </div>
-          </div>
-
-          <div className="h-64 w-full">
-            {stats.dailyTrend.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                ရွေးချယ်ထားသော ကာလအတွင်း ဂရပ်ပြသရန် အချက်အလက် မရှိသေးပါ
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                {chartStyle === 'bar' ? (
-                  <BarChart data={stats.dailyTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.4} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip
-                      formatter={(val) => formatNumber(Number(val ?? 0))}
-                      labelFormatter={(lbl) => `ရက်စွဲ: ${lbl}`}
-                    />
-                    <Bar
-                      dataKey={chartMetric}
-                      name={activeMetricConfig.label}
-                      fill={activeMetricConfig.color}
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                ) : (
-                  <AreaChart data={stats.dailyTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.4} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip
-                      formatter={(val) => formatNumber(Number(val ?? 0))}
-                      labelFormatter={(lbl) => `ရက်စွဲ: ${lbl}`}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey={chartMetric}
-                      name={activeMetricConfig.label}
-                      stroke={activeMetricConfig.color}
-                      fill={activeMetricConfig.color}
-                      fillOpacity={0.2}
-                    />
-                  </AreaChart>
-                )}
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        {/* Side-by-Side Donut Charts */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5">
-          {/* Religion Donut */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-              ကိုးကွယ်သည့်ဘာသာ အချိုးအစား
-            </h3>
-            <div className="mt-2 h-44 w-full">
-              {religionPieData.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  အချက်အလက် မရှိပါ
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={religionPieData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={38}
-                      outerRadius={66}
-                      paddingAngle={2}
-                    >
-                      {religionPieData.map((_, i) => (
-                        <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => `${formatNumber(Number(v ?? 0))} ဦး`} />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
-              {religionPieData.map((d, i) => (
-                <span key={d.name} className="inline-flex items-center gap-1">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }}
-                  />
-                  <span>
-                    {d.name}: <strong>{formatNumber(d.value)}</strong>
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Top Ethnicities Donut */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-              အဓိက လူမျိုးအချိုးအစား
-            </h3>
-            <div className="mt-2 h-44 w-full">
-              {ethnicityPieData.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  အချက်အလက် မရှိပါ
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={ethnicityPieData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={38}
-                      outerRadius={66}
-                      paddingAngle={2}
-                    >
-                      {ethnicityPieData.map((_, i) => (
-                        <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => `${formatNumber(Number(v ?? 0))} ဦး`} />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
-              {ethnicityPieData.map((d, i) => (
-                <span key={d.name} className="inline-flex items-center gap-1">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }}
-                  />
-                  <span>
-                    {d.name}: <strong>{formatNumber(d.value)}</strong>
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* ==================== INTERACTIVE CHARTS (LAZY LOADED) ==================== */}
+      <TownshipAnalyticsCharts
+        dailyTrend={stats.dailyTrend}
+        religionPieData={religionPieData}
+        ethnicityPieData={ethnicityPieData}
+      />
 
       {/* ==================== COMPLETED VILLAGES / WARDS TABLE ==================== */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">

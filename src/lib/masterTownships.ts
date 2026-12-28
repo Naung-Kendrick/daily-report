@@ -1,4 +1,9 @@
 import { DEFAULT_MASTER_TOWNSHIPS } from '@/constants/reportData';
+import {
+  CACHE_KEYS,
+  getOrFetchCached,
+  invalidateCachedKeys,
+} from '@/lib/clientCache';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { MasterTownship } from '@/types/report';
 
@@ -57,34 +62,41 @@ export async function fetchMasterTownships(
     return filterList(readLocalCache() || getDefaultList());
   }
 
-  try {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('master_townships')
-      .select('id, name, is_reporting_office, sort_order, is_active, created_at')
-      .order('sort_order', { ascending: true })
-      .order('name', { ascending: true });
+  const cacheKey = includeInactive
+    ? CACHE_KEYS.MASTER_TOWNSHIPS_ALL
+    : CACHE_KEYS.MASTER_TOWNSHIPS_ACTIVE;
 
-    if (error || !data || data.length === 0) {
-      throw new Error(error?.message || 'Empty master_townships');
+  return getOrFetchCached<MasterTownship[]>(cacheKey, async () => {
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from('master_townships')
+        .select('id, name, is_reporting_office, sort_order, is_active, created_at')
+        .order('sort_order', { ascending: true })
+        .order('name', { ascending: true });
+
+      if (error || !data || data.length === 0) {
+        throw new Error(error?.message || 'Empty master_townships');
+      }
+
+      const list: MasterTownship[] = (data as Record<string, unknown>[]).map((r) => ({
+        id: String(r.id),
+        name: String(r.name),
+        is_reporting_office: Boolean(r.is_reporting_office),
+        sort_order: Number(r.sort_order ?? 100),
+        is_active: Boolean(r.is_active ?? true),
+        created_at: r.created_at ? String(r.created_at) : undefined,
+      }));
+      writeLocalCache(list);
+      return filterList(list);
+    } catch {
+      return filterList(readLocalCache() || getDefaultList());
     }
-
-    const list: MasterTownship[] = (data as Record<string, unknown>[]).map((r) => ({
-      id: String(r.id),
-      name: String(r.name),
-      is_reporting_office: Boolean(r.is_reporting_office),
-      sort_order: Number(r.sort_order ?? 100),
-      is_active: Boolean(r.is_active ?? true),
-      created_at: r.created_at ? String(r.created_at) : undefined,
-    }));
-    writeLocalCache(list);
-    return filterList(list);
-  } catch {
-    return filterList(readLocalCache() || getDefaultList());
-  }
+  });
 }
 
 export async function addMasterTownship(rawName: string): Promise<MasterTownship> {
+  invalidateCachedKeys(CACHE_KEYS.MASTER_TOWNSHIPS_ACTIVE, CACHE_KEYS.MASTER_TOWNSHIPS_ALL);
   const name = normalizeTownshipName(rawName);
   if (!name) throw new Error('မြို့နယ်အမည် ထည့်သွင်းပါ');
 
@@ -135,6 +147,7 @@ export async function toggleMasterTownshipActive(
   id: string,
   nextActive: boolean
 ): Promise<MasterTownship> {
+  invalidateCachedKeys(CACHE_KEYS.MASTER_TOWNSHIPS_ACTIVE, CACHE_KEYS.MASTER_TOWNSHIPS_ALL);
   if (!isSupabaseConfigured()) {
     const list = readLocalCache() || getDefaultList();
     const target = list.find((t) => t.id === id);

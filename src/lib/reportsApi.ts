@@ -1,5 +1,17 @@
 import { FEE_RATES, getTownshipSlug } from '@/constants/reportData';
 import {
+  CACHE_KEYS,
+  getOrFetchCached,
+  invalidateCachedKeys,
+} from '@/lib/clientCache';
+import { sanitizeClientErrorMessage } from '@/lib/errorSanitizer';
+import {
+  normalizeTownshipOrDistrict,
+  normalizeVillage,
+  normalizeVillageTract,
+  normalizeWard,
+} from '@/lib/locationNormalizer';
+import {
   getPreviewFeeSettings,
   getPreviewReports,
   setPreviewFeeSettings,
@@ -20,7 +32,10 @@ import type {
   UserRole,
 } from '@/types/report';
 
-export type ConflictCode = 'CONFLICT_ALREADY_SUBMITTED' | 'CONFLICT_STALE_VERSION';
+export type ConflictCode =
+  | 'CONFLICT_ALREADY_SUBMITTED'
+  | 'CONFLICT_STALE_VERSION'
+  | 'ERROR_PERIOD_LOCKED';
 
 export class ConflictError extends Error {
   code: ConflictCode;
@@ -132,6 +147,7 @@ function normalizeReport(raw: Record<string, unknown>): DailyReportWithEntries {
     township_slug: String(raw.township_slug || getTownshipSlug(townshipName)),
     status: raw.status as ReportStatus,
     is_late: Boolean(raw.is_late),
+    is_zero_report: Boolean(raw.is_zero_report),
     rate_hh: Number(raw.rate_hh ?? FEE_RATES.HOUSEHOLD_MMK),
     rate_sc: Number(raw.rate_sc ?? FEE_RATES.SMART_CARD_MMK),
     rate_hh_bag: Number(raw.rate_hh_bag ?? FEE_RATES.HH_BAG_MMK),
@@ -174,33 +190,36 @@ export async function fetchFeeSettings(): Promise<FeeSettings> {
     rate_sc_bag: FEE_RATES.SC_BAG_MMK,
   };
 
-  try {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('fee_settings')
-      .select('id, rate_hh, rate_sc, rate_hh_bag, rate_sc_bag, updated_at, updated_by')
-      .eq('id', 1)
-      .maybeSingle();
+  return getOrFetchCached<FeeSettings>(CACHE_KEYS.FEE_SETTINGS, async () => {
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from('fee_settings')
+        .select('id, rate_hh, rate_sc, rate_hh_bag, rate_sc_bag, updated_at, updated_by')
+        .eq('id', 1)
+        .maybeSingle();
 
-    if (error || !data) return fallback;
-    return {
-      id: 1,
-      rate_hh: Number(data.rate_hh ?? fallback.rate_hh),
-      rate_sc: Number(data.rate_sc ?? fallback.rate_sc),
-      rate_hh_bag: Number(data.rate_hh_bag ?? fallback.rate_hh_bag),
-      rate_sc_bag: Number(data.rate_sc_bag ?? fallback.rate_sc_bag),
-      updated_at: data.updated_at ? String(data.updated_at) : undefined,
-      updated_by: data.updated_by ? String(data.updated_by) : null,
-    };
-  } catch {
-    return fallback;
-  }
+      if (error || !data) return fallback;
+      return {
+        id: 1,
+        rate_hh: Number(data.rate_hh ?? fallback.rate_hh),
+        rate_sc: Number(data.rate_sc ?? fallback.rate_sc),
+        rate_hh_bag: Number(data.rate_hh_bag ?? fallback.rate_hh_bag),
+        rate_sc_bag: Number(data.rate_sc_bag ?? fallback.rate_sc_bag),
+        updated_at: data.updated_at ? String(data.updated_at) : undefined,
+        updated_by: data.updated_by ? String(data.updated_by) : null,
+      };
+    } catch {
+      return fallback;
+    }
+  });
 }
 
 export async function updateFeeSettings(
   rates: Pick<FeeSettings, 'rate_hh' | 'rate_sc' | 'rate_hh_bag' | 'rate_sc_bag'>,
   adminUserId: string
 ): Promise<FeeSettings> {
+  invalidateCachedKeys(CACHE_KEYS.FEE_SETTINGS);
   if (!isSupabaseConfigured()) {
     return setPreviewFeeSettings({ ...rates, updated_by: adminUserId });
   }
@@ -220,7 +239,11 @@ export async function updateFeeSettings(
     .select('*')
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(
+      sanitizeClientErrorMessage(error, 'ကောက်ခံငွေနှုန်းထားများ ပြင်ဆင်သိမ်းဆည်း၍မရပါ။')
+    );
+  }
   return data as FeeSettings;
 }
 
@@ -312,7 +335,9 @@ export async function fetchReportById(id: string): Promise<DailyReportWithEntrie
     .eq('id', id)
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(sanitizeClientErrorMessage(error, 'စာရင်းအချက်အလက် ဖတ်ရှု၍မရပါ။'));
+  }
   if (!data) return null;
   return normalizeReport(data as Record<string, unknown>);
 }
@@ -342,7 +367,9 @@ export async function fetchReportByDateAndTownship(
     .eq('township_name', townshipName)
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(sanitizeClientErrorMessage(error, 'စာရင်းအချက်အလက် ဖတ်ရှု၍မရပါ။'));
+  }
   if (!data) return null;
   return normalizeReport(data as Record<string, unknown>);
 }
@@ -388,7 +415,9 @@ export async function fetchReportsByDateRange(params: {
   }
 
   const { data, error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(sanitizeClientErrorMessage(error, 'စာရင်းများ ရယူရာတွင် အမှားဖြစ်ပွားပါသည်။'));
+  }
   return (data || []).map((row) => normalizeReport(row as Record<string, unknown>));
 }
 
@@ -398,6 +427,7 @@ export interface TrackerSubmissionStub {
   township_name: string;
   status: ReportStatus;
   is_late: boolean;
+  is_zero_report: boolean;
   submitted_at: string | null;
 }
 
@@ -414,24 +444,30 @@ export async function fetchYearSubmissionsForTracker(
         township_name: r.township_name,
         status: r.status,
         is_late: r.is_late,
+        is_zero_report: Boolean(r.is_zero_report),
         submitted_at: r.submitted_at || null,
       }));
   }
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from('daily_reports')
-    .select('id, report_date, township_name, status, is_late, submitted_at')
-    .gte('report_date', `${year}-01-01`)
-    .lte('report_date', `${year}-12-31`)
-    .order('report_date', { ascending: true });
+  const rows = await fetchAllPaginated<Record<string, unknown>>(async (from, to) => {
+    const res = await supabase
+      .from('daily_reports')
+      .select('id, report_date, township_name, status, is_late, is_zero_report, submitted_at')
+      .gte('report_date', `${year}-01-01`)
+      .lte('report_date', `${year}-12-31`)
+      .order('report_date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+    return { data: res.data as Record<string, unknown>[] | null, error: res.error };
+  });
 
-  if (error) throw new Error(error.message);
-  return (data || []).map((r) => ({
+  return rows.map((r) => ({
     id: String(r.id),
     report_date: String(r.report_date),
     township_name: String(r.township_name),
     status: r.status as ReportStatus,
     is_late: Boolean(r.is_late),
+    is_zero_report: Boolean(r.is_zero_report),
     submitted_at: r.submitted_at ? String(r.submitted_at) : null,
   }));
 }
@@ -604,22 +640,42 @@ export interface SaveReportPayload {
   entries: PopulationEntry[];
   expectedUpdatedAt?: string | null;
   callerRole?: UserRole;
+  isZeroReport?: boolean;
 }
 
 export async function saveDailyReport(payload: SaveReportPayload): Promise<DailyReportWithEntries> {
-  const activeEntries = filterActivePopulationRows(payload.entries);
+  const isZero = Boolean(payload.isZeroReport);
+  const activeEntries = isZero ? [] : filterActivePopulationRows(payload.entries);
+
+  const normalizedEntries = activeEntries.map((entry) => ({
+    ...entry,
+    entry_township:
+      normalizeTownshipOrDistrict(entry.entry_township || '') || payload.township_name,
+    ward: normalizeWard(entry.ward || ''),
+    village_tract: normalizeVillageTract(entry.village_tract || ''),
+    village: normalizeVillage(entry.village || ''),
+  }));
 
   if (!isSupabaseConfigured()) {
     try {
       return upsertPreviewReport({
         ...payload,
-        entries: activeEntries.map((entry) => ({
-          ...entry,
-          entry_township: (entry.entry_township || '').trim() || payload.township_name,
-        })),
+        status: isZero ? 'submitted' : payload.status,
+        sc_male: isZero ? 0 : payload.sc_male,
+        sc_female: isZero ? 0 : payload.sc_female,
+        hh_bag_qty: isZero ? 0 : payload.hh_bag_qty,
+        sc_bag_qty: isZero ? 0 : payload.sc_bag_qty,
+        remarks: isZero
+          ? (payload.remarks || '').trim() || 'ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ'
+          : payload.remarks,
+        isZeroReport: isZero,
+        entries: normalizedEntries,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('ERROR_PERIOD_LOCKED')) {
+        throw new ConflictError('ERROR_PERIOD_LOCKED');
+      }
       if (msg.includes('CONFLICT_ALREADY_SUBMITTED')) {
         throw new ConflictError('CONFLICT_ALREADY_SUBMITTED');
       }
@@ -632,12 +688,12 @@ export async function saveDailyReport(payload: SaveReportPayload): Promise<Daily
 
   const supabase = createClient();
 
-  const serializedEntries = activeEntries.map((entry, idx) => ({
+  const serializedEntries = normalizedEntries.map((entry, idx) => ({
     row_order: idx,
-    entry_township: (entry.entry_township || '').trim() || payload.township_name,
-    ward: (entry.ward || '').trim(),
-    village_tract: (entry.village_tract || '').trim(),
-    village: (entry.village || '').trim(),
+    entry_township: entry.entry_township || payload.township_name,
+    ward: entry.ward,
+    village_tract: entry.village_tract,
+    village: entry.village,
     households: Math.max(0, Math.floor(entry.households || 0)),
     pop_male: Math.max(0, Math.floor(entry.pop_male || 0)),
     pop_female: Math.max(0, Math.floor(entry.pop_female || 0)),
@@ -658,25 +714,34 @@ export async function saveDailyReport(payload: SaveReportPayload): Promise<Daily
 
   const { data: rpcResult, error: rpcError } = await supabase.rpc('save_daily_report_atomic', {
     p_report_date: payload.report_date,
-    p_target_status: payload.status,
-    p_sc_male: Math.max(0, Math.floor(payload.sc_male || 0)),
-    p_sc_female: Math.max(0, Math.floor(payload.sc_female || 0)),
-    p_hh_bag_qty: Math.max(0, Math.floor(payload.hh_bag_qty || 0)),
-    p_sc_bag_qty: Math.max(0, Math.floor(payload.sc_bag_qty || 0)),
-    p_remarks: (payload.remarks || '').trim(),
+    p_target_status: isZero ? 'submitted' : payload.status,
+    p_sc_male: isZero ? 0 : Math.max(0, Math.floor(payload.sc_male || 0)),
+    p_sc_female: isZero ? 0 : Math.max(0, Math.floor(payload.sc_female || 0)),
+    p_hh_bag_qty: isZero ? 0 : Math.max(0, Math.floor(payload.hh_bag_qty || 0)),
+    p_sc_bag_qty: isZero ? 0 : Math.max(0, Math.floor(payload.sc_bag_qty || 0)),
+    p_remarks: isZero
+      ? (payload.remarks || '').trim() || 'ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ'
+      : (payload.remarks || '').trim(),
     p_entries: serializedEntries,
     p_expected_updated_at: payload.expectedUpdatedAt ?? null,
     p_township_name: payload.township_name,
+    p_is_zero_report: isZero,
+    p_override_township: payload.callerRole === 'hq_admin' ? payload.township_name : null,
   });
 
   if (rpcError) {
+    if (rpcError.message.includes('ERROR_PERIOD_LOCKED')) {
+      throw new ConflictError('ERROR_PERIOD_LOCKED');
+    }
     if (rpcError.message.includes('CONFLICT_ALREADY_SUBMITTED')) {
       throw new ConflictError('CONFLICT_ALREADY_SUBMITTED');
     }
     if (rpcError.message.includes('CONFLICT_STALE_VERSION')) {
       throw new ConflictError('CONFLICT_STALE_VERSION');
     }
-    throw new Error(rpcError.message);
+    throw new Error(
+      sanitizeClientErrorMessage(rpcError, 'စာရင်းသိမ်းဆည်းရာတွင် အမှားဖြစ်ပွားပါသည်။')
+    );
   }
 
   const savedId = (rpcResult as { report_id?: string } | null)?.report_id;
@@ -739,7 +804,16 @@ export async function updateReportReviewStatus(
     .select('*')
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.message.includes('ERROR_PERIOD_LOCKED')) {
+      throw new Error(
+        'ဤလချုပ်စာရင်းကို ရုံးချုပ်မှ ပိတ်သိမ်းပြီးဖြစ်၍ အခြေအနေပြောင်းလဲ၍မရပါ။ ဦးစွာ HQ Settings မှ ယာယီပြန်ဖွင့်ပေးပါ။'
+      );
+    }
+    throw new Error(
+      sanitizeClientErrorMessage(error, 'စာရင်းအခြေအနေ ပြောင်းလဲရာတွင် အမှားဖြစ်ပွားပါသည်။')
+    );
+  }
   return data as DailyReport;
 }
 

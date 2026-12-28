@@ -42,7 +42,8 @@ export async function updateSession(request: NextRequest) {
     pathname === '/login' ||
     pathname === '/offline' ||
     pathname === '/manifest.webmanifest' ||
-    pathname === '/sw.js';
+    pathname === '/sw.js' ||
+    pathname === '/api/keep-alive';
 
   if (!user && !isPublicRoute) {
     const redirectUrl = request.nextUrl.clone();

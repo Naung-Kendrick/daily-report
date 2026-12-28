@@ -69,6 +69,7 @@ export interface DailyReport {
   township_slug: string;
   status: ReportStatus;
   is_late: boolean;
+  is_zero_report?: boolean;
   rate_hh: number;
   rate_sc: number;
   rate_hh_bag: number;
@@ -140,6 +141,8 @@ export interface TownshipConsolidatedRow {
   statuses: ReportStatus[];
   has_late: boolean;
   late_count: number;
+  has_zero_report?: boolean;
+  zero_report_count?: number;
   hq_note: string;
   entry_count: number;
   households: number;
