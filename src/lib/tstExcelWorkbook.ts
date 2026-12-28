@@ -17,6 +17,7 @@ const ZERO_DASH_FMT = '#,##0;-#,##0;"-"';
 const TAB_COLOR_GROUP1 = 'FF1F3864'; // Deep Navy — Reporting Office Summary (Sheets 1-4)
 const TAB_COLOR_GROUP2 = 'FF1B5E20'; // Deep Emerald — Origin Township Summary (Sheets 5-7)
 const TAB_COLOR_GROUP3 = 'FFB45309'; // Warm Amber — Village Daily Log (Sheets 8-10)
+const TAB_COLOR_GROUP4 = 'FF5B21B6'; // Deep Purple — Foreigner Temporary Resident Permits (Sheet 11)
 
 const THIN_BORDER: Partial<ExcelJS.Borders> = {
   top: { style: 'thin', color: { argb: BORDER_COLOR } },
@@ -195,6 +196,14 @@ export interface TstSummaryRow {
   hh_bag_fee: number;
   sc_bag_qty: number;
   sc_bag_fee: number;
+  foreigner_6m_male?: number;
+  foreigner_6m_female?: number;
+  foreigner_6m_mmk?: number;
+  foreigner_6m_cny?: number;
+  foreigner_1y_male?: number;
+  foreigner_1y_female?: number;
+  foreigner_1y_mmk?: number;
+  foreigner_1y_cny?: number;
   remarks: string;
 }
 
@@ -1539,8 +1548,124 @@ export function buildTst10SheetWorkbook(params: {
   ws10.getColumn(s10TotalEthCol).width = 13;
   ws10.getColumn(s10RemarksCol).width = 18;
 
+  // =========================================================================
+  // GROUP 4 — FOREIGNER TEMPORARY RESIDENT PERMITS (Deep Purple #5B21B6)
+  // =========================================================================
+
+  // =========================================================================
+  // SHEET 11: ၁၁_နိုင်ငံခြားသား (6-Month & 1-Year, Dual Currency MMK & CNY)
+  // =========================================================================
+  const ws11 = createColoredSheet(workbook, '၁၁_နိုင်ငံခြားသား', TAB_COLOR_GROUP4);
+  const s11Cols = 16;
+  addTstTitleBanner(
+    ws11,
+    s11Cols,
+    headerOrgTitle,
+    `${periodSubtitle} — နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် စာရင်းချုပ် (၆ လ / ၁ နှစ် — ကျပ် နှင့် ယွမ်)`
+  );
+
+  ws11.getRow(4).height = 26;
+  ws11.getRow(5).height = 24;
+
+  const s11SingleHeaders: Array<[number, string]> = [
+    [1, 'စဉ်'],
+    [2, 'ကာလ / ရက်စွဲ'],
+    [3, entityColLabel],
+    [7, '၆ လ ငွေ (ကျပ်)'],
+    [8, '၆ လ ငွေ (ယွမ်)'],
+    [12, '၁ နှစ် ငွေ (ကျပ်)'],
+    [13, '၁ နှစ် ငွေ (ယွမ်)'],
+    [14, 'စုစုပေါင်း ဦးရေ'],
+    [15, 'စုစုပေါင်း (ကျပ်)'],
+    [16, 'စုစုပေါင်း (ယွမ်)'],
+  ];
+  for (const [c, lbl] of s11SingleHeaders) {
+    ws11.mergeCells(4, c, 5, c);
+    ws11.getCell(4, c).value = lbl;
+    stylePrimaryHeader(ws11.getCell(4, c));
+    ws11.getCell(5, c).border = THIN_BORDER;
+  }
+
+  const s11Groups: Array<[number, number, string]> = [
+    [4, 6, '၆ လသက်တမ်း'],
+    [9, 11, '၁ နှစ်သက်တမ်း'],
+  ];
+  for (const [startC, endC, grpTitle] of s11Groups) {
+    ws11.mergeCells(4, startC, 4, endC);
+    ws11.getCell(4, startC).value = grpTitle;
+    stylePrimaryHeader(ws11.getCell(4, startC));
+    ['ကျား', 'မ', 'ပေါင်း'].forEach((sub, i) => {
+      ws11.getCell(4, startC + i).border = THIN_BORDER;
+      ws11.getCell(5, startC + i).value = sub;
+      styleSubHeader(ws11.getCell(5, startC + i));
+    });
+  }
+
+  let r11 = 6;
+  if (summaryRows.length === 0) {
+    ws11.mergeCells(r11, 1, r11, s11Cols);
+    ws11.getCell(r11, 1).value = 'ရွေးချယ်ထားသော ကာလအတွင်း စာရင်းမရှိပါ';
+    styleDataCell(ws11.getCell(r11, 1), 'center', false, false, false);
+  } else {
+    summaryRows.forEach((item, idx) => {
+      const row = ws11.getRow(r11);
+      row.height = 22;
+      const zebra = idx % 2 === 1;
+
+      row.getCell(1).value = idx + 1;
+      row.getCell(2).value = sanitizeExcelText(item.periodOrDate);
+      row.getCell(3).value = sanitizeExcelText(item.officeOrLabel);
+      row.getCell(4).value = Number(item.foreigner_6m_male || 0);
+      row.getCell(5).value = Number(item.foreigner_6m_female || 0);
+      row.getCell(6).value = { formula: `SUM(D${r11}:E${r11})` };
+      row.getCell(7).value = Number(item.foreigner_6m_mmk || 0);
+      row.getCell(8).value = Number(item.foreigner_6m_cny || 0);
+      row.getCell(9).value = Number(item.foreigner_1y_male || 0);
+      row.getCell(10).value = Number(item.foreigner_1y_female || 0);
+      row.getCell(11).value = { formula: `SUM(I${r11}:J${r11})` };
+      row.getCell(12).value = Number(item.foreigner_1y_mmk || 0);
+      row.getCell(13).value = Number(item.foreigner_1y_cny || 0);
+      row.getCell(14).value = { formula: `SUM(F${r11},K${r11})` };
+      row.getCell(15).value = { formula: `SUM(G${r11},L${r11})` };
+      row.getCell(16).value = { formula: `SUM(H${r11},M${r11})` };
+
+      styleDataCell(row.getCell(1), 'center', false, false, zebra);
+      styleDataCell(row.getCell(2), 'center', false, false, zebra);
+      styleDataCell(row.getCell(3), 'left', false, true, zebra);
+      for (let c = 4; c <= 16; c++) {
+        styleDataCell(
+          row.getCell(c),
+          'center',
+          true,
+          c === 6 || c === 11 || c >= 14,
+          zebra
+        );
+      }
+      r11++;
+    });
+
+    ws11.mergeCells(r11, 1, r11, 3);
+    ws11.getCell(r11, 1).value = 'စုစုပေါင်း';
+    for (let c = 4; c <= 16; c++) {
+      const L = colLetter(c);
+      ws11.getCell(r11, c).value = { formula: `SUM(${L}6:${L}${r11 - 1})` };
+    }
+    styleTotalRow(ws11.getRow(r11), s11Cols, [1, 2, 3]);
+  }
+
+  ws11.getColumn(1).width = 6;
+  ws11.getColumn(2).width = 22;
+  ws11.getColumn(3).width = 20;
+  [4, 5, 6, 9, 10, 11].forEach((c) => {
+    ws11.getColumn(c).width = 10;
+  });
+  [7, 8, 12, 13, 14, 15, 16].forEach((c) => {
+    ws11.getColumn(c).width = 15;
+  });
+
   return workbook;
 }
 
-// Backward-compatible alias
+// Aliases (11-sheet unified workbook)
+export const buildTst11SheetWorkbook = buildTst10SheetWorkbook;
 export const buildTst6SheetWorkbook = buildTst10SheetWorkbook;

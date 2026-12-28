@@ -8,6 +8,7 @@ import { formatDateDDMMYYYY, formatNumber } from '@/lib/format';
 import { getPreviewReports } from '@/lib/mockStore';
 import {
   calculateSection3Fees,
+  summarizeForeignerPermits,
   sumEthnicities,
   sumPopulationEntries,
 } from '@/lib/validation';
@@ -348,6 +349,61 @@ export function TownshipPrintSheet({
             </p>
           )}
         </section>
+
+        {/* SECTION 4: FOREIGNER TEMPORARY RESIDENT PERMITS */}
+        {(() => {
+          const fp = summarizeForeignerPermits(report);
+          if (fp.foreigner_total === 0 && fp.foreigner_total_mmk === 0 && fp.foreigner_total_cny === 0) {
+            return null;
+          }
+          return (
+            <section className="mb-6 print-avoid-break">
+              <h2 className="mb-1.5 text-[11px] font-bold text-[#1b365d]">
+                ၄။ နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (၆ လ / ၁ နှစ် — ကျပ် နှင့် ယွမ်)
+              </h2>
+              <table className="print-table w-full max-w-[200mm] border-collapse border border-slate-800 text-[10px] tabular-nums">
+                <thead>
+                  <tr className="bg-[#1b365d] text-white">
+                    <th className="border border-slate-800 px-2 py-1 text-left">သက်တမ်းအမျိုးအစား</th>
+                    <th className="w-16 border border-slate-800 px-1.5 py-1 text-center">ကျား</th>
+                    <th className="w-16 border border-slate-800 px-1.5 py-1 text-center">မ</th>
+                    <th className="w-20 border border-slate-800 px-1.5 py-1 text-center">ပေါင်း</th>
+                    <th className="w-32 border border-slate-800 px-2 py-1 text-right">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+                    <th className="w-32 border border-slate-800 px-2 py-1 text-right">ကောက်ခံရရှိငွေ (ယွမ်)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="border border-slate-800 px-2 py-1">၆ လသက်တမ်း</td>
+                    <td className="border border-slate-800 px-1.5 py-1 text-center">{formatNumber(fp.foreigner_6m_male)}</td>
+                    <td className="border border-slate-800 px-1.5 py-1 text-center">{formatNumber(fp.foreigner_6m_female)}</td>
+                    <td className="border border-slate-800 px-1.5 py-1 text-center font-bold">{formatNumber(fp.foreigner_6m_total)}</td>
+                    <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(fp.foreigner_6m_mmk)} ကျပ်</td>
+                    <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(fp.foreigner_6m_cny)} ယွမ်</td>
+                  </tr>
+                  <tr>
+                    <td className="border border-slate-800 px-2 py-1">၁ နှစ်သက်တမ်း</td>
+                    <td className="border border-slate-800 px-1.5 py-1 text-center">{formatNumber(fp.foreigner_1y_male)}</td>
+                    <td className="border border-slate-800 px-1.5 py-1 text-center">{formatNumber(fp.foreigner_1y_female)}</td>
+                    <td className="border border-slate-800 px-1.5 py-1 text-center font-bold">{formatNumber(fp.foreigner_1y_total)}</td>
+                    <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(fp.foreigner_1y_mmk)} ကျပ်</td>
+                    <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(fp.foreigner_1y_cny)} ယွမ်</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr className="bg-[#ddeaf6] text-[10.5px] font-bold text-[#0f1f36]">
+                    <td className="border border-slate-800 px-2 py-1.5">စုစုပေါင်း</td>
+                    <td className="border border-slate-800 px-1.5 py-1.5 text-center">{formatNumber(fp.foreigner_male_total)}</td>
+                    <td className="border border-slate-800 px-1.5 py-1.5 text-center">{formatNumber(fp.foreigner_female_total)}</td>
+                    <td className="border border-slate-800 px-1.5 py-1.5 text-center">{formatNumber(fp.foreigner_total)} ဦး</td>
+                    <td className="border border-slate-800 px-2 py-1.5 text-right">{formatNumber(fp.foreigner_total_mmk)} ကျပ်</td>
+                    <td className="border border-slate-800 px-2 py-1.5 text-right">{formatNumber(fp.foreigner_total_cny)} ယွမ်</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </section>
+          );
+        })()}
 
         {/* OFFICIAL TOWNSHIP SIGNATURE FOOTER */}
         <footer className="print-avoid-break mt-10 grid grid-cols-3 gap-6 pt-4 text-center text-[11px] font-bold text-black">

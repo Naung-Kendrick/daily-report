@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { findLocalTestAccount, LOCAL_ACCOUNT_COOKIE } from '@/lib/localAccounts';
@@ -80,11 +81,16 @@ export async function createServerSupabaseClient() {
   });
 }
 
-export async function getCurrentUserAndProfile(): Promise<{
+/**
+ * Per-request memoized server session & profile loader.
+ * Using React `cache()` guarantees layout.tsx + nested layout/page.tsx within
+ * the same SSR request execute `getUser()` and `profiles` SELECT at most ONCE.
+ */
+export const getCurrentUserAndProfile = cache(async (): Promise<{
   userId: string;
   email: string;
   profile: Profile;
-} | null> {
+} | null> => {
   if (!isServerSupabaseConfigured()) {
     // Security: Fail closed in production — never trust unsigned local test cookies in prod
     // unless explicitly enabled via ALLOW_LOCAL_TEST_MODE=true.
@@ -135,4 +141,4 @@ export async function getCurrentUserAndProfile(): Promise<{
     email: user.email || '',
     profile: profile as Profile,
   };
-}
+});

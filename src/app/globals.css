@@ -135,6 +135,74 @@
 }
 
 /* ============================================================================
+   TIDR OFFICIAL THEME LOADING ANIMATIONS (Navy #0d3b8c • Emerald #107c41 • Gold #d4af37)
+   ============================================================================ */
+@keyframes tidr-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tidr-orbit-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes tidr-bar-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tidr-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tidr-orbit {
+  animation: tidr-orbit 1.35s linear infinite;
+}
+
+.tidr-orbit-reverse {
+  animation: tidr-orbit-reverse 2.1s linear infinite;
+}
+
+.tidr-bar-slide {
+  animation: tidr-bar-slide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.tidr-fade-in {
+  animation: tidr-fade-in 180ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tidr-orbit,
+  .tidr-orbit-reverse,
+  .tidr-bar-slide {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
    OFFICIAL A4 LANDSCAPE PRINT SYSTEM (Burmese Vertical Clip-Safe)
    ============================================================================ */
 @page {

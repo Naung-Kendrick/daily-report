@@ -16,14 +16,12 @@ import {
   Home,
   LogOut,
   MapPin,
-  Moon,
   RefreshCw,
-  Sun,
   Users,
   X,
 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { ChartSkeleton } from '@/components/ui/ChartSkeleton';
+import { ForeignerSummaryCard } from '@/components/ui/ForeignerSummaryCard';
 import { DEPARTMENT_NAME_MM } from '@/constants/reportData';
 import { clearAllClientCaches } from '@/lib/clientCache';
 import { buildHqConsolidation } from '@/lib/consolidation';
@@ -70,7 +68,6 @@ const RELIGION_PALETTE = ['#1e3a8a', '#0ea5e9', '#10b981', '#d97706', '#64748b']
 
 export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
   const today = getTodayIsoDate();
   const currentYear = Number(today.slice(0, 4));
   const currentMonth = Number(today.slice(5, 7));
@@ -412,7 +409,7 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
     }
   };
 
-  const isDark = theme === 'dark';
+  const isDark = false;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f1f5f9] text-slate-900 dark:bg-[#070b14] dark:text-slate-100">
@@ -443,21 +440,13 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
             {profile.role === 'hq_admin' && (
               <Link
                 href="/hq/dashboard"
+                prefetch={true}
                 className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>HQ Console</span>
               </Link>
             )}
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
 
             <button
               type="button"
@@ -484,11 +473,10 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
                     key={btn.key}
                     type="button"
                     onClick={() => setPeriodType(btn.key)}
-                    className={`rounded-md px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
-                      periodType === btn.key
+                    className={`rounded-md px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${periodType === btn.key
                         ? 'bg-navy-700 text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
+                      }`}
                   >
                     {btn.label}
                   </button>
@@ -639,7 +627,7 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
           <div className="flex flex-col justify-between rounded-xl border border-navy-800 bg-navy-700 p-5 text-white shadow-sm dark:border-navy-700 dark:bg-navy-800">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-blue-100">
-                စုစုပေါင်း ကောက်ခံရရှိငွေ
+                ကောက်ခံရရှိငွေ
               </span>
               <Banknote className="h-5 w-5 text-amber-300" />
             </div>
@@ -654,6 +642,26 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
           </div>
         </section>
 
+        {/* 3b. Foreigner Permits Summary Block (Dual-Currency MMK & CNY) */}
+        <ForeignerSummaryCard
+          m6Male={grandTotals.foreigner_6m_male}
+          m6Female={grandTotals.foreigner_6m_female}
+          m6Mmk={grandTotals.foreigner_6m_mmk}
+          m6Cny={grandTotals.foreigner_6m_cny}
+          y1Male={grandTotals.foreigner_1y_male}
+          y1Female={grandTotals.foreigner_1y_female}
+          y1Mmk={grandTotals.foreigner_1y_mmk}
+          y1Cny={grandTotals.foreigner_1y_cny}
+          activeTownships={townshipRows
+            .filter(
+              (tr) =>
+                tr.foreigner_total > 0 ||
+                tr.foreigner_total_mmk > 0 ||
+                tr.foreigner_total_cny > 0
+            )
+            .map((tr) => ({ name: tr.township_name, total: tr.foreigner_total }))}
+        />
+
         {/* 4. Interactive Township Overview Cards (2-Tab Switcher) */}
         <section className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -661,22 +669,20 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
               <button
                 type="button"
                 onClick={() => setTownshipViewTab('office')}
-                className={`rounded-md px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
-                  townshipViewTab === 'office'
+                className={`rounded-md px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${townshipViewTab === 'office'
                     ? 'bg-navy-700 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 ဆောင်ရွက်သည့်ရုံးအလိုက် (၇ ရုံး)
               </button>
               <button
                 type="button"
                 onClick={() => setTownshipViewTab('origin')}
-                className={`rounded-md px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
-                  townshipViewTab === 'origin'
+                className={`rounded-md px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${townshipViewTab === 'origin'
                     ? 'bg-navy-700 text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 နေရပ်မြို့နယ်အလိုက် (မြို့နယ်အားလုံး)
               </button>
@@ -699,20 +705,18 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
                     key={tr.township_name}
                     type="button"
                     onClick={() => setSelectedOfficeDrawer(tr.township_name)}
-                    className={`group flex flex-col justify-between rounded-xl border p-4 text-left shadow-sm transition-colors ${
-                      isSubmitted
+                    className={`group flex flex-col justify-between rounded-xl border p-4 text-left shadow-sm transition-colors ${isSubmitted
                         ? 'border-slate-200 bg-white hover:border-navy-400 dark:border-slate-800 dark:bg-[#0c1322] dark:hover:border-blue-600'
                         : 'border-dashed border-slate-300 bg-slate-50/70 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900/40'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Building2
-                          className={`h-4 w-4 shrink-0 ${
-                            isSubmitted
+                          className={`h-4 w-4 shrink-0 ${isSubmitted
                               ? 'text-navy-700 dark:text-blue-400'
                               : 'text-slate-400 dark:text-slate-500'
-                          }`}
+                            }`}
                         />
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                           {tr.township_name}
@@ -721,11 +725,10 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
 
                       <div className="flex items-center gap-1">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                            isSubmitted
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${isSubmitted
                               ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800'
                               : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                          }`}
+                            }`}
                         >
                           {isSubmitted ? (
                             <>
@@ -1190,6 +1193,48 @@ export function ExecutiveViewerClient({ profile }: ExecutiveViewerClientProps) {
                   </div>
                 </div>
               </div>
+
+              {/* Foreigner Permits Breakdown in Detail Drawer */}
+              {(drawerDetail.summary.foreigner_total > 0 ||
+                drawerDetail.summary.foreigner_total_mmk > 0 ||
+                drawerDetail.summary.foreigner_total_cny > 0) && (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900/50">
+                    <h3 className="mb-2 font-bold text-slate-800 dark:text-slate-100">
+                      နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် ({formatNumber(drawerDetail.summary.foreigner_total)} ဦး)
+                    </h3>
+                    <div className="space-y-1.5 tabular-nums">
+                      <div className="flex justify-between">
+                        <span className="text-slate-600 dark:text-slate-300">
+                          ၆ လသက်တမ်း ({formatNumber(drawerDetail.summary.foreigner_6m_total)} ဦး — ကျား{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_6m_male)} / မ{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_6m_female)})
+                        </span>
+                        <span className="font-semibold">
+                          {formatNumber(drawerDetail.summary.foreigner_6m_mmk)} ကျပ် •{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_6m_cny)} ယွမ်
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-600 dark:text-slate-300">
+                          ၁ နှစ်သက်တမ်း ({formatNumber(drawerDetail.summary.foreigner_1y_total)} ဦး — ကျား{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_1y_male)} / မ{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_1y_female)})
+                        </span>
+                        <span className="font-semibold">
+                          {formatNumber(drawerDetail.summary.foreigner_1y_mmk)} ကျပ် •{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_1y_cny)} ယွမ်
+                        </span>
+                      </div>
+                      <div className="flex justify-between border-t border-slate-200 pt-2 text-xs font-bold text-navy-900 dark:border-slate-700 dark:text-white">
+                        <span>နိုင်ငံခြားသား စုစုပေါင်းငွေ</span>
+                        <span>
+                          {formatNumber(drawerDetail.summary.foreigner_total_mmk)} ကျပ် /{' '}
+                          {formatNumber(drawerDetail.summary.foreigner_total_cny)} ယွမ်
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
             </div>
           </div>
         </div>

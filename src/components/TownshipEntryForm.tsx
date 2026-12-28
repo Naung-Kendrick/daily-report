@@ -164,6 +164,30 @@ export function TownshipEntryForm({
   const [scFemale, setScFemale] = useState<number>(initialReport?.sc_female ?? 0);
   const [hhBagQty, setHhBagQty] = useState<number>(initialReport?.hh_bag_qty ?? 0);
   const [scBagQty, setScBagQty] = useState<number>(initialReport?.sc_bag_qty ?? 0);
+  const [foreigner6mMale, setForeigner6mMale] = useState<number>(
+    initialReport?.foreigner_6m_male ?? 0
+  );
+  const [foreigner6mFemale, setForeigner6mFemale] = useState<number>(
+    initialReport?.foreigner_6m_female ?? 0
+  );
+  const [foreigner6mMmk, setForeigner6mMmk] = useState<number>(
+    initialReport?.foreigner_6m_mmk ?? 0
+  );
+  const [foreigner6mCny, setForeigner6mCny] = useState<number>(
+    initialReport?.foreigner_6m_cny ?? 0
+  );
+  const [foreigner1yMale, setForeigner1yMale] = useState<number>(
+    initialReport?.foreigner_1y_male ?? 0
+  );
+  const [foreigner1yFemale, setForeigner1yFemale] = useState<number>(
+    initialReport?.foreigner_1y_female ?? 0
+  );
+  const [foreigner1yMmk, setForeigner1yMmk] = useState<number>(
+    initialReport?.foreigner_1y_mmk ?? 0
+  );
+  const [foreigner1yCny, setForeigner1yCny] = useState<number>(
+    initialReport?.foreigner_1y_cny ?? 0
+  );
   const [remarks, setRemarks] = useState<string>(initialReport?.remarks ?? '');
   const [hqNote, setHqNote] = useState<string>(initialReport?.hq_note ?? '');
   const [isLateReport, setIsLateReport] = useState<boolean>(Boolean(initialReport?.is_late));
@@ -628,6 +652,14 @@ export function TownshipEntryForm({
       scFemale: number;
       hhBagQty: number;
       scBagQty: number;
+      foreigner6mMale: number;
+      foreigner6mFemale: number;
+      foreigner6mMmk: number;
+      foreigner6mCny: number;
+      foreigner1yMale: number;
+      foreigner1yFemale: number;
+      foreigner1yMmk: number;
+      foreigner1yCny: number;
       remarks: string;
       baseServerUpdatedAt: string | null;
     };
@@ -642,6 +674,14 @@ export function TownshipEntryForm({
       scFemale,
       hhBagQty,
       scBagQty,
+      foreigner6mMale,
+      foreigner6mFemale,
+      foreigner6mMmk,
+      foreigner6mCny,
+      foreigner1yMale,
+      foreigner1yFemale,
+      foreigner1yMmk,
+      foreigner1yCny,
       remarks,
       baseServerUpdatedAt: serverUpdatedAt,
     },
@@ -684,6 +724,14 @@ export function TownshipEntryForm({
           scFemale,
           hhBagQty,
           scBagQty,
+          foreigner6mMale,
+          foreigner6mFemale,
+          foreigner6mMmk,
+          foreigner6mCny,
+          foreigner1yMale,
+          foreigner1yFemale,
+          foreigner1yMmk,
+          foreigner1yCny,
           remarks,
           baseServerUpdatedAt: serverUpdatedAt,
           savedAt: new Date().toISOString(),
@@ -701,6 +749,14 @@ export function TownshipEntryForm({
     scFemale,
     hhBagQty,
     scBagQty,
+    foreigner6mMale,
+    foreigner6mFemale,
+    foreigner6mMmk,
+    foreigner6mCny,
+    foreigner1yMale,
+    foreigner1yFemale,
+    foreigner1yMmk,
+    foreigner1yCny,
     remarks,
     serverUpdatedAt,
     draftStorageKey,
@@ -721,6 +777,14 @@ export function TownshipEntryForm({
       setScFemale(0);
       setHhBagQty(0);
       setScBagQty(0);
+      setForeigner6mMale(0);
+      setForeigner6mFemale(0);
+      setForeigner6mMmk(0);
+      setForeigner6mCny(0);
+      setForeigner1yMale(0);
+      setForeigner1yFemale(0);
+      setForeigner1yMmk(0);
+      setForeigner1yCny(0);
       setRemarks('');
     }
   };
@@ -762,6 +826,14 @@ export function TownshipEntryForm({
           setScFemale(existing.sc_female);
           setHhBagQty(existing.hh_bag_qty);
           setScBagQty(existing.sc_bag_qty);
+          setForeigner6mMale(existing.foreigner_6m_male ?? 0);
+          setForeigner6mFemale(existing.foreigner_6m_female ?? 0);
+          setForeigner6mMmk(existing.foreigner_6m_mmk ?? 0);
+          setForeigner6mCny(existing.foreigner_6m_cny ?? 0);
+          setForeigner1yMale(existing.foreigner_1y_male ?? 0);
+          setForeigner1yFemale(existing.foreigner_1y_female ?? 0);
+          setForeigner1yMmk(existing.foreigner_1y_mmk ?? 0);
+          setForeigner1yCny(existing.foreigner_1y_cny ?? 0);
           setRemarks(existing.remarks || '');
           setHqNote(existing.hq_note || '');
           setJustSubmitted(false);
@@ -800,6 +872,14 @@ export function TownshipEntryForm({
                   scFemale?: number;
                   hhBagQty?: number;
                   scBagQty?: number;
+                  foreigner6mMale?: number;
+                  foreigner6mFemale?: number;
+                  foreigner6mMmk?: number;
+                  foreigner6mCny?: number;
+                  foreigner1yMale?: number;
+                  foreigner1yFemale?: number;
+                  foreigner1yMmk?: number;
+                  foreigner1yCny?: number;
                   remarks?: string;
                 };
                 if (parsed.entries && parsed.entries.length > 0) {
@@ -813,6 +893,14 @@ export function TownshipEntryForm({
                   setScFemale(Number(parsed.scFemale || 0));
                   setHhBagQty(Number(parsed.hhBagQty || 0));
                   setScBagQty(Number(parsed.scBagQty || 0));
+                  setForeigner6mMale(Number(parsed.foreigner6mMale || 0));
+                  setForeigner6mFemale(Number(parsed.foreigner6mFemale || 0));
+                  setForeigner6mMmk(Number(parsed.foreigner6mMmk || 0));
+                  setForeigner6mCny(Number(parsed.foreigner6mCny || 0));
+                  setForeigner1yMale(Number(parsed.foreigner1yMale || 0));
+                  setForeigner1yFemale(Number(parsed.foreigner1yFemale || 0));
+                  setForeigner1yMmk(Number(parsed.foreigner1yMmk || 0));
+                  setForeigner1yCny(Number(parsed.foreigner1yCny || 0));
                   setRemarks(String(parsed.remarks || ''));
                   const ethSet = new Set<string>(COMPACT_STARTER_ETHNICITIES);
                   for (const e of parsed.entries) {
@@ -836,6 +924,14 @@ export function TownshipEntryForm({
             setScFemale(0);
             setHhBagQty(0);
             setScBagQty(0);
+            setForeigner6mMale(0);
+            setForeigner6mFemale(0);
+            setForeigner6mMmk(0);
+            setForeigner6mCny(0);
+            setForeigner1yMale(0);
+            setForeigner1yFemale(0);
+            setForeigner1yMmk(0);
+            setForeigner1yCny(0);
             setRemarks('');
             setSelectedCompactEthnicities([...COMPACT_STARTER_ETHNICITIES]);
           }
@@ -872,9 +968,30 @@ export function TownshipEntryForm({
         sc_female: scFemale,
         hh_bag_qty: hhBagQty,
         sc_bag_qty: scBagQty,
+        foreigner_6m_male: foreigner6mMale,
+        foreigner_6m_female: foreigner6mFemale,
+        foreigner_1y_male: foreigner1yMale,
+        foreigner_1y_female: foreigner1yFemale,
       }),
-    [entries, scMale, scFemale, hhBagQty, scBagQty]
+    [
+      entries,
+      scMale,
+      scFemale,
+      hhBagQty,
+      scBagQty,
+      foreigner6mMale,
+      foreigner6mFemale,
+      foreigner1yMale,
+      foreigner1yFemale,
+    ]
   );
+  const foreigner6mTotal = foreigner6mMale + foreigner6mFemale;
+  const foreigner1yTotal = foreigner1yMale + foreigner1yFemale;
+  const foreignerMaleTotal = foreigner6mMale + foreigner1yMale;
+  const foreignerFemaleTotal = foreigner6mFemale + foreigner1yFemale;
+  const foreignerTotal = foreigner6mTotal + foreigner1yTotal;
+  const foreignerTotalMmk = foreigner6mMmk + foreigner1yMmk;
+  const foreignerTotalCny = foreigner6mCny + foreigner1yCny;
   const isSmartCardOnly = activeEntries.length === 0 && hasAnyActivity;
   const anomalies = useMemo(
     () =>
@@ -1383,6 +1500,14 @@ export function TownshipEntryForm({
         setScFemale(latest.sc_female);
         setHhBagQty(latest.hh_bag_qty);
         setScBagQty(latest.sc_bag_qty);
+        setForeigner6mMale(latest.foreigner_6m_male ?? 0);
+        setForeigner6mFemale(latest.foreigner_6m_female ?? 0);
+        setForeigner6mMmk(latest.foreigner_6m_mmk ?? 0);
+        setForeigner6mCny(latest.foreigner_6m_cny ?? 0);
+        setForeigner1yMale(latest.foreigner_1y_male ?? 0);
+        setForeigner1yFemale(latest.foreigner_1y_female ?? 0);
+        setForeigner1yMmk(latest.foreigner_1y_mmk ?? 0);
+        setForeigner1yCny(latest.foreigner_1y_cny ?? 0);
         setRemarks(latest.remarks || '');
         setHqNote(latest.hq_note || '');
         setToast({
@@ -1404,7 +1529,7 @@ export function TownshipEntryForm({
         setToast({
           type: 'error',
           message:
-            'တင်ပြမည့် စာရင်းအချက်အလက် မရှိသေးပါ (အပိုင်း ၁ သို့မဟုတ် Smart Card စာရင်း အနည်းဆုံးတစ်ခု ဖြည့်သွင်းပါ)',
+            'တင်ပြမည့် စာရင်းအချက်အလက် မရှိသေးပါ (အပိုင်း ၁၊ Smart Card သို့မဟုတ် နိုင်ငံခြားသားစာရင်း အနည်းဆုံးတစ်ခု ဖြည့်သွင်းပါ)',
         });
         return;
       }
@@ -1432,6 +1557,14 @@ export function TownshipEntryForm({
         sc_female: scFemale,
         hh_bag_qty: hhBagQty,
         sc_bag_qty: scBagQty,
+        foreigner_6m_male: foreigner6mMale,
+        foreigner_6m_female: foreigner6mFemale,
+        foreigner_6m_mmk: foreigner6mMmk,
+        foreigner_6m_cny: foreigner6mCny,
+        foreigner_1y_male: foreigner1yMale,
+        foreigner_1y_female: foreigner1yFemale,
+        foreigner_1y_mmk: foreigner1yMmk,
+        foreigner_1y_cny: foreigner1yCny,
         remarks,
         submitted_by: profile.id,
         entries: activeEntries,
@@ -1513,6 +1646,14 @@ export function TownshipEntryForm({
     is_late: isLateReport,
     is_zero_report: isZeroReport,
     ...fees,
+    foreigner_6m_male: foreigner6mMale,
+    foreigner_6m_female: foreigner6mFemale,
+    foreigner_6m_mmk: foreigner6mMmk,
+    foreigner_6m_cny: foreigner6mCny,
+    foreigner_1y_male: foreigner1yMale,
+    foreigner_1y_female: foreigner1yFemale,
+    foreigner_1y_mmk: foreigner1yMmk,
+    foreigner_1y_cny: foreigner1yCny,
     remarks,
     hq_note: hqNote,
     submitted_by: profile.id,
@@ -1558,6 +1699,14 @@ export function TownshipEntryForm({
       setScFemale(0);
       setHhBagQty(0);
       setScBagQty(0);
+      setForeigner6mMale(0);
+      setForeigner6mFemale(0);
+      setForeigner6mMmk(0);
+      setForeigner6mCny(0);
+      setForeigner1yMale(0);
+      setForeigner1yFemale(0);
+      setForeigner1yMmk(0);
+      setForeigner1yCny(0);
       setRemarks(saved.remarks || cleanReason);
       setHqNote('');
       if (typeof window !== 'undefined') {
@@ -1632,6 +1781,14 @@ export function TownshipEntryForm({
         sc_female: scFemale,
         hh_bag_qty: hhBagQty,
         sc_bag_qty: scBagQty,
+        foreigner_6m_male: foreigner6mMale,
+        foreigner_6m_female: foreigner6mFemale,
+        foreigner_6m_mmk: foreigner6mMmk,
+        foreigner_6m_cny: foreigner6mCny,
+        foreigner_1y_male: foreigner1yMale,
+        foreigner_1y_female: foreigner1yFemale,
+        foreigner_1y_mmk: foreigner1yMmk,
+        foreigner_1y_cny: foreigner1yCny,
         remarks,
         submitted_by: profile.id,
         entries: activeEntries,
@@ -2837,6 +2994,188 @@ export function TownshipEntryForm({
         </div>
       </section>
 
+      {/* ==================== SECTION 4: FOREIGNER TEMPORARY RESIDENT PERMITS ==================== */}
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-navy-700 px-4 py-2.5 text-white">
+          <div>
+            <h2 className="text-sm font-bold">
+              အပိုင်း (၄) — နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (Foreigner Permits)
+            </h2>
+            <p className="text-[11px] text-navy-100">
+              ၆ လသက်တမ်း နှင့် ၁ နှစ်သက်တမ်း — ကျပ် (MMK) နှင့် ယွမ် (CNY) ငွေကြေးနှစ်မျိုး သီးခြားမှတ်တမ်းတင်ရန်
+            </p>
+          </div>
+          {foreignerTotal > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span className="rounded-md bg-white/15 px-2.5 py-1 font-bold text-white">
+                စုစုပေါင်း: {formatNumber(foreignerTotal)} ဦး
+              </span>
+              <span className="rounded-md bg-amber-400/20 px-2.5 py-1 font-semibold text-amber-200">
+                {formatNumber(foreignerTotalMmk)} ကျပ် • {formatNumber(foreignerTotalCny)} ယွမ်
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="p-4">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[740px] border-collapse text-xs tabular-nums">
+              <thead>
+                <tr className="bg-navy-50 text-navy-900 dark:bg-slate-800 dark:text-slate-100">
+                  <th className="w-44 border border-slate-300 px-3 py-2 text-left dark:border-slate-700">
+                    သက်တမ်းအမျိုးအစား
+                  </th>
+                  <th className="w-24 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                    ကျား
+                  </th>
+                  <th className="w-24 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                    မ
+                  </th>
+                  <th className="w-24 border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-2 py-2 text-center font-bold dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50">
+                    ပေါင်း
+                  </th>
+                  <th className="w-44 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                    ကောက်ခံရရှိငွေ (ကျပ်)
+                  </th>
+                  <th className="w-44 border border-slate-300 px-2 py-2 text-center dark:border-slate-700">
+                    ကောက်ခံရရှိငွေ (ယွမ်)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="bg-white dark:bg-transparent">
+                  <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-100">
+                    ၆ လသက်တမ်း
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="compact"
+                      disabled={isLocked}
+                      value={foreigner6mMale}
+                      onValueChange={setForeigner6mMale}
+                      ariaLabel="နိုင်ငံခြားသား ၆ လသက်တမ်း ကျား"
+                    />
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="compact"
+                      disabled={isLocked}
+                      value={foreigner6mFemale}
+                      onValueChange={setForeigner6mFemale}
+                      ariaLabel="နိုင်ငံခြားသား ၆ လသက်တမ်း မ"
+                    />
+                  </td>
+                  <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-2 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50">
+                    {foreigner6mTotal > 0 ? (
+                      <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-navy-700/10 px-2 py-0.5 text-xs font-bold text-blue-900 dark:bg-blue-800/60 dark:text-blue-100">
+                        {formatNumber(foreigner6mTotal)}
+                      </span>
+                    ) : (
+                      <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                    )}
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="none"
+                      disabled={isLocked}
+                      value={foreigner6mMmk}
+                      onValueChange={setForeigner6mMmk}
+                      ariaLabel="နိုင်ငံခြားသား ၆ လသက်တမ်း ကျပ်"
+                    />
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="none"
+                      disabled={isLocked}
+                      value={foreigner6mCny}
+                      onValueChange={setForeigner6mCny}
+                      ariaLabel="နိုင်ငံခြားသား ၆ လသက်တမ်း ယွမ်"
+                    />
+                  </td>
+                </tr>
+
+                <tr className="bg-slate-50/70 dark:bg-slate-900/30">
+                  <td className="border border-slate-300 px-3 py-2 font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-100">
+                    ၁ နှစ်သက်တမ်း
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="compact"
+                      disabled={isLocked}
+                      value={foreigner1yMale}
+                      onValueChange={setForeigner1yMale}
+                      ariaLabel="နိုင်ငံခြားသား ၁ နှစ်သက်တမ်း ကျား"
+                    />
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="compact"
+                      disabled={isLocked}
+                      value={foreigner1yFemale}
+                      onValueChange={setForeigner1yFemale}
+                      ariaLabel="နိုင်ငံခြားသား ၁ နှစ်သက်တမ်း မ"
+                    />
+                  </td>
+                  <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/60 px-2 py-2 text-center dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/50">
+                    {foreigner1yTotal > 0 ? (
+                      <span className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-navy-700/10 px-2 py-0.5 text-xs font-bold text-blue-900 dark:bg-blue-800/60 dark:text-blue-100">
+                        {formatNumber(foreigner1yTotal)}
+                      </span>
+                    ) : (
+                      <span className="font-normal text-slate-400 dark:text-slate-500">0</span>
+                    )}
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="none"
+                      disabled={isLocked}
+                      value={foreigner1yMmk}
+                      onValueChange={setForeigner1yMmk}
+                      ariaLabel="နိုင်ငံခြားသား ၁ နှစ်သက်တမ်း ကျပ်"
+                    />
+                  </td>
+                  <td className="border border-slate-300 p-1.5 dark:border-slate-700">
+                    <MyanmarNumericInput
+                      stepperMode="none"
+                      disabled={isLocked}
+                      value={foreigner1yCny}
+                      onValueChange={setForeigner1yCny}
+                      ariaLabel="နိုင်ငံခြားသား ၁ နှစ်သက်တမ်း ယွမ်"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-slate-400 bg-slate-200/70 font-bold text-navy-900 dark:border-slate-500 dark:bg-slate-800 dark:text-white">
+                  <td className="border border-slate-300 px-3 py-2.5 text-left dark:border-slate-700">
+                    စုစုပေါင်း
+                  </td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">
+                    {formatNumber(foreignerMaleTotal)}
+                  </td>
+                  <td className="border border-slate-300 px-2 py-2.5 text-center dark:border-slate-700">
+                    {formatNumber(foreignerFemaleTotal)}
+                  </td>
+                  <td className="border border-slate-300 border-r-2 border-r-slate-300 bg-blue-100/80 px-2 py-2.5 text-center text-blue-950 dark:border-slate-700 dark:border-r-slate-600 dark:bg-blue-950/70 dark:text-blue-100">
+                    {formatNumber(foreignerTotal)} ဦး
+                  </td>
+                  <td className="border border-slate-300 px-3 py-2.5 text-center text-navy-900 dark:border-slate-700 dark:text-amber-300">
+                    {formatNumber(foreignerTotalMmk)} ကျပ်
+                  </td>
+                  <td className="border border-slate-300 px-3 py-2.5 text-center text-emerald-800 dark:border-slate-700 dark:text-emerald-300">
+                    {formatNumber(foreignerTotalCny)} ယွမ်
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+            ငွေလဲနှုန်းအပြောင်းအလဲရှိနိုင်သဖြင့် ကောက်ခံရရှိသည့် ကျပ် နှင့် ယွမ် ပမာဏကို လက်တွေ့အတိုင်း ရိုက်ထည့်ပါ
+          </p>
+        </div>
+      </section>
+
       {/* Copy Previous Day Locations Conflict Confirmation Dialog */}
       {copyConflictModal && (
         <div
@@ -3157,7 +3496,14 @@ export function TownshipEntryForm({
                 ပေးပို့မည်ဖြစ်ပါသည်။
               </p>
 
-              {(hasUserEnteredRows(entries) || scMale > 0 || scFemale > 0 || hhBagQty > 0 || scBagQty > 0) && (
+              {(hasUserEnteredRows(entries) ||
+                scMale > 0 ||
+                scFemale > 0 ||
+                hhBagQty > 0 ||
+                scBagQty > 0 ||
+                foreignerTotal > 0 ||
+                foreignerTotalMmk > 0 ||
+                foreignerTotalCny > 0) && (
                 <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
@@ -3215,6 +3561,14 @@ export function TownshipEntryForm({
         scFemale={scFemale}
         hhBagQty={hhBagQty}
         scBagQty={scBagQty}
+        foreigner6mMale={foreigner6mMale}
+        foreigner6mFemale={foreigner6mFemale}
+        foreigner6mMmk={foreigner6mMmk}
+        foreigner6mCny={foreigner6mCny}
+        foreigner1yMale={foreigner1yMale}
+        foreigner1yFemale={foreigner1yFemale}
+        foreigner1yMmk={foreigner1yMmk}
+        foreigner1yCny={foreigner1yCny}
         rateHh={fees.rate_hh}
         rateSc={fees.rate_sc}
         rateHhBag={fees.rate_hh_bag}

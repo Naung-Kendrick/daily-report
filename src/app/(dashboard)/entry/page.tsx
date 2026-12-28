@@ -1,19 +1,11 @@
 import React from 'react';
-import { redirect } from 'next/navigation';
-import { TownshipEntryForm } from '@/components/TownshipEntryForm';
-import { getCurrentUserAndProfile } from '@/lib/supabase/server';
-
-export const dynamic = 'force-dynamic';
+import { EntryPageClient } from '@/components/EntryPageClient';
 
 export default async function DailyEntryPage({
   searchParams,
 }: {
   searchParams: Promise<{ date?: string; township?: string }>;
 }) {
-  const session = await getCurrentUserAndProfile();
-  if (!session) redirect('/login');
-  if (session.profile.role === 'viewer') redirect('/viewer/dashboard');
-
   const params = await searchParams;
 
   return (
@@ -28,11 +20,7 @@ export default async function DailyEntryPage({
         </p>
       </div>
 
-      <TownshipEntryForm
-        profile={session.profile}
-        initialDate={params.date}
-        initialTownship={params.township}
-      />
+      <EntryPageClient initialDate={params.date} initialTownship={params.township} />
     </div>
   );
 }

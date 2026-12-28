@@ -18,6 +18,7 @@ import { buildTstPdfPages } from '@/lib/tstPdfBook';
 import type { TstSummaryRow } from '@/lib/tstExcelWorkbook';
 import {
   calculateSection3Fees,
+  summarizeForeignerPermits,
   sumEthnicities,
   sumPopulationEntries,
 } from '@/lib/validation';
@@ -653,6 +654,53 @@ export async function exportTownshipReportPdf(
         </tr>
       </tbody>
     </table>
+    ${(() => {
+      const fp = summarizeForeignerPermits(report);
+      if (fp.foreigner_total === 0 && fp.foreigner_total_mmk === 0 && fp.foreigner_total_cny === 0) {
+        return '';
+      }
+      return `
+        <div style="${SEC_TITLE}">၄။ နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (၆ လ / ၁ နှစ် — ကျပ် နှင့် ယွမ်)</div>
+        <table style="${TBL_STYLE}width:74%;">
+          <thead>
+            <tr>
+              <th style="${TH_NAVY_L}">သက်တမ်းအမျိုးအစား</th>
+              <th style="${TH_NAVY}width:64px;">ကျား</th>
+              <th style="${TH_NAVY}width:64px;">မ</th>
+              <th style="${TH_NAVY}width:72px;">ပေါင်း</th>
+              <th style="${TH_NAVY_R}width:130px;">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+              <th style="${TH_NAVY_R}width:130px;">ကောက်ခံရရှိငွေ (ယွမ်)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="${TD_L}">၆ လသက်တမ်း</td>
+              <td style="${TD_C}">${formatNumber(fp.foreigner_6m_male)}</td>
+              <td style="${TD_C}">${formatNumber(fp.foreigner_6m_female)}</td>
+              <td style="${TD_RB}">${formatNumber(fp.foreigner_6m_total)}</td>
+              <td style="${TD_R}">${formatNumber(fp.foreigner_6m_mmk)} ကျပ်</td>
+              <td style="${TD_R}">${formatNumber(fp.foreigner_6m_cny)} ယွမ်</td>
+            </tr>
+            <tr>
+              <td style="${TD_L}">၁ နှစ်သက်တမ်း</td>
+              <td style="${TD_C}">${formatNumber(fp.foreigner_1y_male)}</td>
+              <td style="${TD_C}">${formatNumber(fp.foreigner_1y_female)}</td>
+              <td style="${TD_RB}">${formatNumber(fp.foreigner_1y_total)}</td>
+              <td style="${TD_R}">${formatNumber(fp.foreigner_1y_mmk)} ကျပ်</td>
+              <td style="${TD_R}">${formatNumber(fp.foreigner_1y_cny)} ယွမ်</td>
+            </tr>
+            <tr>
+              <td style="${TD_TOT_C}">စုစုပေါင်း</td>
+              <td style="${TD_TOT_C}">${formatNumber(fp.foreigner_male_total)}</td>
+              <td style="${TD_TOT_C}">${formatNumber(fp.foreigner_female_total)}</td>
+              <td style="${TD_TOT_C}">${formatNumber(fp.foreigner_total)} ဦး</td>
+              <td style="${TD_TOT_R}">${formatNumber(fp.foreigner_total_mmk)} ကျပ်</td>
+              <td style="${TD_TOT_R}">${formatNumber(fp.foreigner_total_cny)} ယွမ်</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    })()}
     ${report.remarks ? `<div style="margin-top:6px;font-size:10px;"><strong>မှတ်ချက် - </strong>${escapeHtml(report.remarks)}</div>` : ''}
 
     <div style="display:flex;justify-content:space-between;margin-top:32px;padding-top:10px;font-size:11px;font-weight:700;color:#000000;">
@@ -719,6 +767,14 @@ export async function exportHqConsolidatedPdf(params: {
     hh_bag_fee: tr.hh_bag_fee,
     sc_bag_qty: tr.sc_bag_qty,
     sc_bag_fee: tr.sc_bag_fee,
+    foreigner_6m_male: tr.foreigner_6m_male,
+    foreigner_6m_female: tr.foreigner_6m_female,
+    foreigner_6m_mmk: tr.foreigner_6m_mmk,
+    foreigner_6m_cny: tr.foreigner_6m_cny,
+    foreigner_1y_male: tr.foreigner_1y_male,
+    foreigner_1y_female: tr.foreigner_1y_female,
+    foreigner_1y_mmk: tr.foreigner_1y_mmk,
+    foreigner_1y_cny: tr.foreigner_1y_cny,
     remarks: '',
   }));
 
@@ -846,6 +902,14 @@ export async function exportTownshipPeriodPdf(params: {
       hh_bag_fee: rep.hh_bag_fee,
       sc_bag_qty: rep.sc_bag_qty,
       sc_bag_fee: rep.sc_bag_fee,
+      foreigner_6m_male: rep.foreigner_6m_male ?? 0,
+      foreigner_6m_female: rep.foreigner_6m_female ?? 0,
+      foreigner_6m_mmk: rep.foreigner_6m_mmk ?? 0,
+      foreigner_6m_cny: rep.foreigner_6m_cny ?? 0,
+      foreigner_1y_male: rep.foreigner_1y_male ?? 0,
+      foreigner_1y_female: rep.foreigner_1y_female ?? 0,
+      foreigner_1y_mmk: rep.foreigner_1y_mmk ?? 0,
+      foreigner_1y_cny: rep.foreigner_1y_cny ?? 0,
       remarks: rep.remarks || '',
     };
   });
@@ -1023,6 +1087,55 @@ export async function exportExecutiveBriefingPdf(params: {
       <div style="font-size:10px;font-weight:700;color:#1b365d;margin-bottom:4px;">၄။ အဓိက လူမျိုးအလိုက် စာရင်း (${activeEthnicities.length} မျိုး)</div>
       <div style="line-height:1.7;">${topEthChips || '<span style="font-size:9.5px;color:#64748b;">လူမျိုးစာရင်း မရှိပါ</span>'}</div>
     </div>
+
+    ${
+      grandTotals.foreigner_total > 0 ||
+      grandTotals.foreigner_total_mmk > 0 ||
+      grandTotals.foreigner_total_cny > 0
+        ? `
+    <div style="margin-top:12px;break-inside:avoid;">
+      <div style="${SEC_TITLE}margin-top:0;">၅။ နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (၆ လ / ၁ နှစ် — ကျပ် နှင့် ယွမ်)</div>
+      <table style="${TBL_STYLE}width:78%;">
+        <thead>
+          <tr>
+            <th style="${TH_NAVY_L}">သက်တမ်းအမျိုးအစား</th>
+            <th style="${TH_NAVY}width:64px;">ကျား</th>
+            <th style="${TH_NAVY}width:64px;">မ</th>
+            <th style="${TH_NAVY}width:72px;">ပေါင်း</th>
+            <th style="${TH_NAVY_R}width:130px;">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+            <th style="${TH_NAVY_R}width:130px;">ကောက်ခံရရှိငွေ (ယွမ်)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="${TD_L}">၆ လသက်တမ်း</td>
+            <td style="${TD_C}">${formatNumber(grandTotals.foreigner_6m_male)}</td>
+            <td style="${TD_C}">${formatNumber(grandTotals.foreigner_6m_female)}</td>
+            <td style="${TD_RB}">${formatNumber(grandTotals.foreigner_6m_total)}</td>
+            <td style="${TD_R}">${formatNumber(grandTotals.foreigner_6m_mmk)} ကျပ်</td>
+            <td style="${TD_R}">${formatNumber(grandTotals.foreigner_6m_cny)} ယွမ်</td>
+          </tr>
+          <tr>
+            <td style="${TD_L}">၁ နှစ်သက်တမ်း</td>
+            <td style="${TD_C}">${formatNumber(grandTotals.foreigner_1y_male)}</td>
+            <td style="${TD_C}">${formatNumber(grandTotals.foreigner_1y_female)}</td>
+            <td style="${TD_RB}">${formatNumber(grandTotals.foreigner_1y_total)}</td>
+            <td style="${TD_R}">${formatNumber(grandTotals.foreigner_1y_mmk)} ကျပ်</td>
+            <td style="${TD_R}">${formatNumber(grandTotals.foreigner_1y_cny)} ယွမ်</td>
+          </tr>
+          <tr>
+            <td style="${TD_TOT_C}">စုစုပေါင်း</td>
+            <td style="${TD_TOT_C}">${formatNumber(grandTotals.foreigner_6m_male + grandTotals.foreigner_1y_male)}</td>
+            <td style="${TD_TOT_C}">${formatNumber(grandTotals.foreigner_6m_female + grandTotals.foreigner_1y_female)}</td>
+            <td style="${TD_TOT_C}">${formatNumber(grandTotals.foreigner_total)} ဦး</td>
+            <td style="${TD_TOT_R}">${formatNumber(grandTotals.foreigner_total_mmk)} ကျပ်</td>
+            <td style="${TD_TOT_R}">${formatNumber(grandTotals.foreigner_total_cny)} ယွမ်</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>`
+        : ''
+    }
   `;
 
   const filename = buildExecutiveBriefFilename(periodType, fromDate, toDate);

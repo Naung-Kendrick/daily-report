@@ -60,12 +60,59 @@ export function filterActivePopulationRows(entries: PopulationEntry[]): Populati
   return entries.filter((row) => !isBlankPopulationRow(row));
 }
 
+export interface ForeignerPermitFields {
+  foreigner_6m_male?: number;
+  foreigner_6m_female?: number;
+  foreigner_6m_mmk?: number;
+  foreigner_6m_cny?: number;
+  foreigner_1y_male?: number;
+  foreigner_1y_female?: number;
+  foreigner_1y_mmk?: number;
+  foreigner_1y_cny?: number;
+}
+
+export function summarizeForeignerPermits(input?: ForeignerPermitFields | null) {
+  const m6Male = Math.max(0, Math.floor(Number(input?.foreigner_6m_male) || 0));
+  const m6Female = Math.max(0, Math.floor(Number(input?.foreigner_6m_female) || 0));
+  const m6Total = m6Male + m6Female;
+  const m6Mmk = Math.max(0, Math.floor(Number(input?.foreigner_6m_mmk) || 0));
+  const m6Cny = Math.max(0, Math.floor(Number(input?.foreigner_6m_cny) || 0));
+
+  const y1Male = Math.max(0, Math.floor(Number(input?.foreigner_1y_male) || 0));
+  const y1Female = Math.max(0, Math.floor(Number(input?.foreigner_1y_female) || 0));
+  const y1Total = y1Male + y1Female;
+  const y1Mmk = Math.max(0, Math.floor(Number(input?.foreigner_1y_mmk) || 0));
+  const y1Cny = Math.max(0, Math.floor(Number(input?.foreigner_1y_cny) || 0));
+
+  return {
+    foreigner_6m_male: m6Male,
+    foreigner_6m_female: m6Female,
+    foreigner_6m_total: m6Total,
+    foreigner_6m_mmk: m6Mmk,
+    foreigner_6m_cny: m6Cny,
+    foreigner_1y_male: y1Male,
+    foreigner_1y_female: y1Female,
+    foreigner_1y_total: y1Total,
+    foreigner_1y_mmk: y1Mmk,
+    foreigner_1y_cny: y1Cny,
+    foreigner_male_total: m6Male + y1Male,
+    foreigner_female_total: m6Female + y1Female,
+    foreigner_total: m6Total + y1Total,
+    foreigner_total_mmk: m6Mmk + y1Mmk,
+    foreigner_total_cny: m6Cny + y1Cny,
+  };
+}
+
 export function hasAnyReportActivity(input: {
   entries: PopulationEntry[];
   sc_male: number;
   sc_female: number;
   hh_bag_qty: number;
   sc_bag_qty: number;
+  foreigner_6m_male?: number;
+  foreigner_6m_female?: number;
+  foreigner_1y_male?: number;
+  foreigner_1y_female?: number;
 }): boolean {
   const activeRows = filterActivePopulationRows(input.entries);
   return (
@@ -73,7 +120,11 @@ export function hasAnyReportActivity(input: {
     (Number(input.sc_male) || 0) > 0 ||
     (Number(input.sc_female) || 0) > 0 ||
     (Number(input.hh_bag_qty) || 0) > 0 ||
-    (Number(input.sc_bag_qty) || 0) > 0
+    (Number(input.sc_bag_qty) || 0) > 0 ||
+    (Number(input.foreigner_6m_male) || 0) > 0 ||
+    (Number(input.foreigner_6m_female) || 0) > 0 ||
+    (Number(input.foreigner_1y_male) || 0) > 0 ||
+    (Number(input.foreigner_1y_female) || 0) > 0
   );
 }
 

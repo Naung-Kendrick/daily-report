@@ -10,15 +10,13 @@ import {
   Eye,
   History,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
-  Moon,
   Settings,
   Shield,
-  Sun,
   X,
 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
 import { DEPARTMENT_NAME_MM } from '@/constants/reportData';
 import { clearAllClientCaches } from '@/lib/clientCache';
 import { clearLocalAccountCookie } from '@/lib/localAccounts';
@@ -34,9 +32,27 @@ interface AppShellProps {
 export function AppShell({ profile, email, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  // Clear instant route transition feedback as soon as pathname commits
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  // Safety clear if navigation was cancelled or targeted the current route
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
+
+  const handleNavClick = (href: string) => {
+    if (pathname !== href) {
+      setPendingHref(href);
+    }
+  };
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -155,11 +171,30 @@ export function AppShell({ profile, email, children }: AppShellProps) {
 
       {/* Two-Tier Official Header (inspired by Ta'ang Land Portal / img_informative) */}
       <header className="sticky top-0 z-30 shadow-sm print:hidden">
+        {/* Instant Top Navigation Progress Indicator (< 50ms visual feedback on tab click) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden bg-slate-200/60 transition-opacity duration-150 ${
+            pendingHref ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="tidr-bar-slide h-full w-full bg-gradient-to-r from-[#0d3b8c] via-[#107c41] to-[#d4af37]" />
+        </div>
+
         {/* Tier 1: Clean White Official Identity Masthead (Obsidian #090e1a in Dark Mode) */}
         <div className="border-b border-slate-200/80 bg-white dark:border-slate-800/80 dark:bg-[#090e1a]">
           <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
             {/* Brand & Department Seal */}
-            <Link href="/" className="group flex items-center gap-3 min-w-0">
+            <Link
+              href={isHq ? '/hq/dashboard' : isViewer ? '/viewer/dashboard' : '/township/dashboard'}
+              prefetch={true}
+              onClick={() =>
+                handleNavClick(
+                  isHq ? '/hq/dashboard' : isViewer ? '/viewer/dashboard' : '/township/dashboard'
+                )
+              }
+              className="group flex items-center gap-3 min-w-0"
+            >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-seal-500/50 bg-white p-0.5 shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -197,15 +232,6 @@ export function AppShell({ profile, email, children }: AppShellProps) {
 
               <button
                 type="button"
-                onClick={toggleTheme}
-                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-
-              <button
-                type="button"
                 onClick={handleSignOut}
                 disabled={signingOut}
                 className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-200 dark:hover:border-red-900/60 dark:hover:bg-red-950/50 dark:hover:text-red-300"
@@ -238,22 +264,29 @@ export function AppShell({ profile, email, children }: AppShellProps) {
                   (item.href === '/township/entry' &&
                     (pathname === '/entry' || pathname.startsWith('/reports/'))) ||
                   (item.href === '/township/history' && pathname === '/history');
+                const isPending = pendingHref === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={true}
+                    onClick={() => handleNavClick(item.href)}
                     aria-current={active ? 'page' : undefined}
                     className={`relative flex items-center gap-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
-                      active
+                      active || isPending
                         ? 'bg-white/12 text-white'
                         : 'text-blue-100/90 hover:bg-white/8 hover:text-white dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-seal-400' : 'opacity-85'}`}
-                    />
+                    {isPending ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-seal-400" />
+                    ) : (
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${active ? 'text-seal-400' : 'opacity-85'}`}
+                      />
+                    )}
                     <span>{item.labelMm}</span>
-                    {active && (
+                    {(active || isPending) && (
                       <span className="absolute inset-x-0 bottom-0 h-[3px] bg-seal-500" />
                     )}
                   </Link>
@@ -284,19 +317,28 @@ export function AppShell({ profile, email, children }: AppShellProps) {
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
+                const isPending = pendingHref === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={true}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={() => {
+                      handleNavClick(item.href);
+                      setMobileMenuOpen(false);
+                    }}
                     className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
-                      active
+                      active || isPending
                         ? 'bg-white/15 text-white ring-1 ring-seal-500/50'
                         : 'text-blue-100 hover:bg-white/10 dark:text-slate-300'
                     }`}
                   >
-                    <Icon className={`h-4 w-4 ${active ? 'text-seal-400' : ''}`} />
+                    {isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-seal-400" />
+                    ) : (
+                      <Icon className={`h-4 w-4 ${active ? 'text-seal-400' : ''}`} />
+                    )}
                     <span>{item.labelMm}</span>
                     <span className="ml-auto text-[11px] text-blue-200 dark:text-slate-400">
                       {item.labelEn}

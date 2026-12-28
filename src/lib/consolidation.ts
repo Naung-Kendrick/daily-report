@@ -48,6 +48,19 @@ export interface HqConsolidationResult {
     sc_bag_qty: number;
     sc_bag_fee: number;
     grand_total_fee: number;
+    foreigner_6m_male: number;
+    foreigner_6m_female: number;
+    foreigner_6m_total: number;
+    foreigner_6m_mmk: number;
+    foreigner_6m_cny: number;
+    foreigner_1y_male: number;
+    foreigner_1y_female: number;
+    foreigner_1y_total: number;
+    foreigner_1y_mmk: number;
+    foreigner_1y_cny: number;
+    foreigner_total: number;
+    foreigner_total_mmk: number;
+    foreigner_total_cny: number;
     allValid: boolean;
   };
   allEthnicitiesOrder: string[];
@@ -82,6 +95,19 @@ export function buildHqConsolidation(reports: DailyReportWithEntries[]): HqConso
       (s, r) => s + (Number(r.households_completed) || 0),
       0
     );
+    const foreigner_6m_male = tReports.reduce((s, r) => s + (Number(r.foreigner_6m_male) || 0), 0);
+    const foreigner_6m_female = tReports.reduce((s, r) => s + (Number(r.foreigner_6m_female) || 0), 0);
+    const foreigner_6m_mmk = tReports.reduce((s, r) => s + (Number(r.foreigner_6m_mmk) || 0), 0);
+    const foreigner_6m_cny = tReports.reduce((s, r) => s + (Number(r.foreigner_6m_cny) || 0), 0);
+    const foreigner_1y_male = tReports.reduce((s, r) => s + (Number(r.foreigner_1y_male) || 0), 0);
+    const foreigner_1y_female = tReports.reduce((s, r) => s + (Number(r.foreigner_1y_female) || 0), 0);
+    const foreigner_1y_mmk = tReports.reduce((s, r) => s + (Number(r.foreigner_1y_mmk) || 0), 0);
+    const foreigner_1y_cny = tReports.reduce((s, r) => s + (Number(r.foreigner_1y_cny) || 0), 0);
+    const foreigner_6m_total = foreigner_6m_male + foreigner_6m_female;
+    const foreigner_1y_total = foreigner_1y_male + foreigner_1y_female;
+    const foreigner_total = foreigner_6m_total + foreigner_1y_total;
+    const foreigner_total_mmk = foreigner_6m_mmk + foreigner_1y_mmk;
+    const foreigner_total_cny = foreigner_6m_cny + foreigner_1y_cny;
 
     // Sum per-report snapshot fees so historical rate changes stay 100% accurate
     const household_fee = tReports.reduce((s, r) => {
@@ -232,6 +258,19 @@ export function buildHqConsolidation(reports: DailyReportWithEntries[]): HqConso
       sc_bag_qty: fees.sc_bag_qty,
       sc_bag_fee: fees.sc_bag_fee,
       grand_total_fee: fees.grand_total_fee,
+      foreigner_6m_male,
+      foreigner_6m_female,
+      foreigner_6m_total,
+      foreigner_6m_mmk,
+      foreigner_6m_cny,
+      foreigner_1y_male,
+      foreigner_1y_female,
+      foreigner_1y_total,
+      foreigner_1y_mmk,
+      foreigner_1y_cny,
+      foreigner_total,
+      foreigner_total_mmk,
+      foreigner_total_cny,
       isValid: validation.isValid,
       errorCount: validation.errorRowCount,
       remarks: remarksJoined,
@@ -291,6 +330,19 @@ export function buildHqConsolidation(reports: DailyReportWithEntries[]): HqConso
     sc_bag_qty: townshipRows.reduce((s, r) => s + r.sc_bag_qty, 0),
     sc_bag_fee: townshipRows.reduce((s, r) => s + r.sc_bag_fee, 0),
     grand_total_fee: townshipRows.reduce((s, r) => s + r.grand_total_fee, 0),
+    foreigner_6m_male: townshipRows.reduce((s, r) => s + r.foreigner_6m_male, 0),
+    foreigner_6m_female: townshipRows.reduce((s, r) => s + r.foreigner_6m_female, 0),
+    foreigner_6m_total: townshipRows.reduce((s, r) => s + r.foreigner_6m_total, 0),
+    foreigner_6m_mmk: townshipRows.reduce((s, r) => s + r.foreigner_6m_mmk, 0),
+    foreigner_6m_cny: townshipRows.reduce((s, r) => s + r.foreigner_6m_cny, 0),
+    foreigner_1y_male: townshipRows.reduce((s, r) => s + r.foreigner_1y_male, 0),
+    foreigner_1y_female: townshipRows.reduce((s, r) => s + r.foreigner_1y_female, 0),
+    foreigner_1y_total: townshipRows.reduce((s, r) => s + r.foreigner_1y_total, 0),
+    foreigner_1y_mmk: townshipRows.reduce((s, r) => s + r.foreigner_1y_mmk, 0),
+    foreigner_1y_cny: townshipRows.reduce((s, r) => s + r.foreigner_1y_cny, 0),
+    foreigner_total: townshipRows.reduce((s, r) => s + r.foreigner_total, 0),
+    foreigner_total_mmk: townshipRows.reduce((s, r) => s + r.foreigner_total_mmk, 0),
+    foreigner_total_cny: townshipRows.reduce((s, r) => s + r.foreigner_total_cny, 0),
     allValid: townshipRows.every((r) => r.isValid),
   };
 

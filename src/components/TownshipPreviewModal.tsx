@@ -32,6 +32,14 @@ interface TownshipPreviewModalProps {
   scFemale: number;
   hhBagQty: number;
   scBagQty: number;
+  foreigner6mMale?: number;
+  foreigner6mFemale?: number;
+  foreigner6mMmk?: number;
+  foreigner6mCny?: number;
+  foreigner1yMale?: number;
+  foreigner1yFemale?: number;
+  foreigner1yMmk?: number;
+  foreigner1yCny?: number;
   rateHh: number;
   rateSc: number;
   rateHhBag: number;
@@ -52,6 +60,14 @@ export function TownshipPreviewModal({
   scFemale,
   hhBagQty,
   scBagQty,
+  foreigner6mMale = 0,
+  foreigner6mFemale = 0,
+  foreigner6mMmk = 0,
+  foreigner6mCny = 0,
+  foreigner1yMale = 0,
+  foreigner1yFemale = 0,
+  foreigner1yMmk = 0,
+  foreigner1yCny = 0,
   rateHh,
   rateSc,
   rateHhBag,
@@ -108,7 +124,16 @@ export function TownshipPreviewModal({
     sc_female: scFemale,
     hh_bag_qty: hhBagQty,
     sc_bag_qty: scBagQty,
+    foreigner_6m_male: foreigner6mMale,
+    foreigner_6m_female: foreigner6mFemale,
+    foreigner_1y_male: foreigner1yMale,
+    foreigner_1y_female: foreigner1yFemale,
   });
+  const f6mTot = foreigner6mMale + foreigner6mFemale;
+  const f1yTot = foreigner1yMale + foreigner1yFemale;
+  const fGrandTot = f6mTot + f1yTot;
+  const fTotalMmk = foreigner6mMmk + foreigner1yMmk;
+  const fTotalCny = foreigner6mCny + foreigner1yCny;
   const isSmartCardOnly = entries.length === 0 && hasActivity;
   const warningCount = anomalies?.warningCount ?? 0;
   const requiresAck = validation.isValid && hasActivity && warningCount > 0;
@@ -159,7 +184,7 @@ export function TownshipPreviewModal({
                 </p>
                 <p className="text-xs text-emerald-800">
                   {isSmartCardOnly
-                    ? 'ယနေ့ အိမ်ထောင်စုစာရင်း (အပိုင်း ၁) မရှိဘဲ Smart Card / အိတ် စာရင်းသီးသန့် တင်ပြခြင်း ဖြစ်ပါသည်'
+                    ? 'ယနေ့ အိမ်ထောင်စုစာရင်း (အပိုင်း ၁) မရှိဘဲ Smart Card / နိုင်ငံခြားသား စာရင်းသီးသန့် တင်ပြခြင်း ဖြစ်ပါသည်'
                     : `စာရင်းကြောင်း (${entries.length}) ကြောင်းလုံးတွင် လူဦးရေ၊ အသက်အုပ်စု၊ ဘာသာနှင့် လူမျိုး စစ်ဆေးချက် (၅) ချက်လုံး ကိုက်ညီပါသည်။`}
                 </p>
               </div>
@@ -497,6 +522,55 @@ export function TownshipPreviewModal({
                 </p>
               )}
             </div>
+
+            {/* Section 4: Foreigner Temporary Resident Permits */}
+            {(fGrandTot > 0 || fTotalMmk > 0 || fTotalCny > 0) && (
+              <div className="mt-4 overflow-x-auto">
+                <h3 className="mb-1.5 text-xs font-bold text-[#1b365d]">
+                  ၄။ နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (Foreigner Permits — MMK / CNY)
+                </h3>
+                <table className="w-full max-w-3xl border-collapse border border-slate-800 text-[10.5px] tabular-nums">
+                  <thead>
+                    <tr className="bg-[#1b365d] text-white">
+                      <th className="border border-slate-800 px-2 py-1 text-left">သက်တမ်းအမျိုးအစား</th>
+                      <th className="border border-slate-800 px-2 py-1 text-center">ကျား</th>
+                      <th className="border border-slate-800 px-2 py-1 text-center">မ</th>
+                      <th className="border border-slate-800 px-2 py-1 text-center">ပေါင်း</th>
+                      <th className="border border-slate-800 px-2 py-1 text-right">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+                      <th className="border border-slate-800 px-2 py-1 text-right">ကောက်ခံရရှိငွေ (ယွမ်)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="border border-slate-800 px-2 py-1">၆ လသက်တမ်း</td>
+                      <td className="border border-slate-800 px-2 py-1 text-center">{formatNumber(foreigner6mMale)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-center">{formatNumber(foreigner6mFemale)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-center font-bold">{formatNumber(f6mTot)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(foreigner6mMmk)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(foreigner6mCny)}</td>
+                    </tr>
+                    <tr>
+                      <td className="border border-slate-800 px-2 py-1">၁ နှစ်သက်တမ်း</td>
+                      <td className="border border-slate-800 px-2 py-1 text-center">{formatNumber(foreigner1yMale)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-center">{formatNumber(foreigner1yFemale)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-center font-bold">{formatNumber(f1yTot)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(foreigner1yMmk)}</td>
+                      <td className="border border-slate-800 px-2 py-1 text-right">{formatNumber(foreigner1yCny)}</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#ddeaf6] font-bold text-[#0f1f36]">
+                      <td className="border border-slate-800 px-2 py-1.5">စုစုပေါင်း</td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-center">{formatNumber(foreigner6mMale + foreigner1yMale)}</td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-center">{formatNumber(foreigner6mFemale + foreigner1yFemale)}</td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-center">{formatNumber(fGrandTot)} ဦး</td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-right">{formatNumber(fTotalMmk)} ကျပ်</td>
+                      <td className="border border-slate-800 px-2 py-1.5 text-right">{formatNumber(fTotalCny)} ယွမ်</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       </div>

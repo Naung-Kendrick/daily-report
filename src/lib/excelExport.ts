@@ -541,6 +541,80 @@ function writeTownshipWorksheet(
   ws.getCell(r, 8).value = 'ကျပ်';
   styleTotalRow(ws.getRow(r), 8, [1, 2, 3, 4, 5, 6, 8]);
 
+  // ==================== SECTION 4: FOREIGNER TEMPORARY RESIDENT PERMITS ====================
+  r += 2;
+  addSectionBanner(
+    ws,
+    r,
+    7,
+    'အပိုင်း (၄) - နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (Foreigner Permits — ကျပ် နှင့် ယွမ်)'
+  );
+  r++;
+
+  const fpHeader = ws.getRow(r);
+  fpHeader.height = 22;
+  [
+    'စဉ်',
+    'သက်တမ်းအမျိုးအစား',
+    'ကျား',
+    'မ',
+    'ပေါင်း',
+    'ကောက်ခံရရှိငွေ (ကျပ်)',
+    'ကောက်ခံရရှိငွေ (ယွမ်)',
+  ].forEach((h, i) => {
+    fpHeader.getCell(i + 1).value = h;
+    styleHeaderCell(fpHeader.getCell(i + 1), i >= 2 && i <= 4);
+  });
+  r++;
+
+  const fpStartRow = r;
+  const fpRows: Array<[number, string, number, number, number, number]> = [
+    [
+      1,
+      '၆ လသက်တမ်း',
+      Number(report.foreigner_6m_male || 0),
+      Number(report.foreigner_6m_female || 0),
+      Number(report.foreigner_6m_mmk || 0),
+      Number(report.foreigner_6m_cny || 0),
+    ],
+    [
+      2,
+      '၁ နှစ်သက်တမ်း',
+      Number(report.foreigner_1y_male || 0),
+      Number(report.foreigner_1y_female || 0),
+      Number(report.foreigner_1y_mmk || 0),
+      Number(report.foreigner_1y_cny || 0),
+    ],
+  ];
+
+  for (const [seq, label, male, female, mmk, cny] of fpRows) {
+    const fpRow = ws.getRow(r);
+    fpRow.height = 20;
+    fpRow.getCell(1).value = seq;
+    fpRow.getCell(2).value = label;
+    fpRow.getCell(3).value = male;
+    fpRow.getCell(4).value = female;
+    fpRow.getCell(5).value = { formula: `SUM(C${r}:D${r})` };
+    fpRow.getCell(6).value = mmk;
+    fpRow.getCell(7).value = cny;
+    styleDataCell(fpRow.getCell(1), 'center', false);
+    styleDataCell(fpRow.getCell(2), 'left', false, true);
+    styleDataCell(fpRow.getCell(3), 'right', true);
+    styleDataCell(fpRow.getCell(4), 'right', true);
+    styleDataCell(fpRow.getCell(5), 'right', true, true);
+    styleDataCell(fpRow.getCell(6), 'right', true, true);
+    styleDataCell(fpRow.getCell(7), 'right', true, true);
+    r++;
+  }
+
+  ws.mergeCells(r, 1, r, 2);
+  ws.getCell(r, 1).value = 'စုစုပေါင်း';
+  for (let c = 3; c <= 7; c++) {
+    const L = colLetter(c);
+    ws.getCell(r, c).value = { formula: `SUM(${L}${fpStartRow}:${L}${r - 1})` };
+  }
+  styleTotalRow(ws.getRow(r), 7, [1, 2]);
+
   if (includeSignatures) {
     r += 3;
     ws.mergeCells(r, 1, r, 6);
@@ -640,6 +714,14 @@ export async function exportHqConsolidatedExcel(params: {
     hh_bag_fee: tr.hh_bag_fee,
     sc_bag_qty: tr.sc_bag_qty,
     sc_bag_fee: tr.sc_bag_fee,
+    foreigner_6m_male: tr.foreigner_6m_male,
+    foreigner_6m_female: tr.foreigner_6m_female,
+    foreigner_6m_mmk: tr.foreigner_6m_mmk,
+    foreigner_6m_cny: tr.foreigner_6m_cny,
+    foreigner_1y_male: tr.foreigner_1y_male,
+    foreigner_1y_female: tr.foreigner_1y_female,
+    foreigner_1y_mmk: tr.foreigner_1y_mmk,
+    foreigner_1y_cny: tr.foreigner_1y_cny,
     remarks: '',
   }));
 
@@ -791,6 +873,14 @@ export async function exportTownshipPeriodExcel(params: {
       hh_bag_fee: rep.hh_bag_fee,
       sc_bag_qty: rep.sc_bag_qty,
       sc_bag_fee: rep.sc_bag_fee,
+      foreigner_6m_male: rep.foreigner_6m_male ?? 0,
+      foreigner_6m_female: rep.foreigner_6m_female ?? 0,
+      foreigner_6m_mmk: rep.foreigner_6m_mmk ?? 0,
+      foreigner_6m_cny: rep.foreigner_6m_cny ?? 0,
+      foreigner_1y_male: rep.foreigner_1y_male ?? 0,
+      foreigner_1y_female: rep.foreigner_1y_female ?? 0,
+      foreigner_1y_mmk: rep.foreigner_1y_mmk ?? 0,
+      foreigner_1y_cny: rep.foreigner_1y_cny ?? 0,
       remarks: rep.remarks || '',
     };
   });

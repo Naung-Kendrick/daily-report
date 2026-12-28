@@ -150,6 +150,14 @@ export function buildTstPdfPages(params: {
   let sumHhBagFee = 0;
   let sumScBagQty = 0;
   let sumScBagFee = 0;
+  let sumF6mM = 0;
+  let sumF6mF = 0;
+  let sumF6mMmk = 0;
+  let sumF6mCny = 0;
+  let sumF1yM = 0;
+  let sumF1yF = 0;
+  let sumF1yMmk = 0;
+  let sumF1yCny = 0;
 
   for (const r of summaryRows) {
     sumHh += r.households;
@@ -175,6 +183,14 @@ export function buildTstPdfPages(params: {
     sumHhBagFee += r.hh_bag_fee;
     sumScBagQty += r.sc_bag_qty;
     sumScBagFee += r.sc_bag_fee;
+    sumF6mM += Number(r.foreigner_6m_male || 0);
+    sumF6mF += Number(r.foreigner_6m_female || 0);
+    sumF6mMmk += Number(r.foreigner_6m_mmk || 0);
+    sumF6mCny += Number(r.foreigner_6m_cny || 0);
+    sumF1yM += Number(r.foreigner_1y_male || 0);
+    sumF1yF += Number(r.foreigner_1y_female || 0);
+    sumF1yMmk += Number(r.foreigner_1y_mmk || 0);
+    sumF1yCny += Number(r.foreigner_1y_cny || 0);
     for (const [rawK, v] of Object.entries(r.ethnicities || {})) {
       const k = normalizeEthnicityKey(rawK);
       const cnt = Number(v || 0);
@@ -540,8 +556,62 @@ export function buildTstPdfPages(params: {
           </tr>`
         : '';
 
+    const sumF6mTot = sumF6mM + sumF6mF;
+    const sumF1yTot = sumF1yM + sumF1yF;
+    const sumFAll = sumF6mTot + sumF1yTot;
+    const sumFMmkAll = sumF6mMmk + sumF1yMmk;
+    const sumFCnyAll = sumF6mCny + sumF1yCny;
+    const hasForeignerData = sumFAll > 0 || sumFMmkAll > 0 || sumFCnyAll > 0;
+    const inlineForeignerOnPart4 = hasForeignerData && chunk.length <= 10;
+
+    const foreignerSummaryHtml = `
+      <div style="margin-top:12px;">
+        <div style="background:#d9e1f2;color:#1f3864;font-size:10.5px;font-weight:700;padding:4px 10px;border:1px solid #cbd5e0;margin-bottom:6px;line-height:1.55;">
+          နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (၆ လ / ၁ နှစ် — ကျပ် နှင့် ယွမ်)
+        </div>
+        <table style="${TBL}width:78%;">
+          <thead>
+            <tr>
+              <th style="${TH_PRIMARY_L}">သက်တမ်းအမျိုးအစား</th>
+              <th style="${TH_PRIMARY}width:68px;">ကျား</th>
+              <th style="${TH_PRIMARY}width:68px;">မ</th>
+              <th style="${TH_PRIMARY}width:76px;">ပေါင်း</th>
+              <th style="${TH_PRIMARY}width:140px;">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+              <th style="${TH_PRIMARY}width:140px;">ကောက်ခံရရှိငွေ (ယွမ်)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="${TD_L}font-weight:700;">၆ လသက်တမ်း</td>
+              <td style="${TD_R}">${formatNumber(sumF6mM)}</td>
+              <td style="${TD_R}">${formatNumber(sumF6mF)}</td>
+              <td style="${TD_RB}">${formatNumber(sumF6mTot)}</td>
+              <td style="${TD_R}">${formatNumber(sumF6mMmk)} ကျပ်</td>
+              <td style="${TD_R}">${formatNumber(sumF6mCny)} ယွမ်</td>
+            </tr>
+            <tr style="background:#f7f9fc;">
+              <td style="${TD_L}font-weight:700;">၁ နှစ်သက်တမ်း</td>
+              <td style="${TD_R}">${formatNumber(sumF1yM)}</td>
+              <td style="${TD_R}">${formatNumber(sumF1yF)}</td>
+              <td style="${TD_RB}">${formatNumber(sumF1yTot)}</td>
+              <td style="${TD_R}">${formatNumber(sumF1yMmk)} ကျပ်</td>
+              <td style="${TD_R}">${formatNumber(sumF1yCny)} ယွမ်</td>
+            </tr>
+            <tr>
+              <td style="${TD_TOT_C}">စုစုပေါင်း</td>
+              <td style="${TD_TOT_R}">${formatNumber(sumF6mM + sumF1yM)}</td>
+              <td style="${TD_TOT_R}">${formatNumber(sumF6mF + sumF1yF)}</td>
+              <td style="${TD_TOT_R}">${formatNumber(sumFAll)} ဦး</td>
+              <td style="${TD_TOT_R}">${formatNumber(sumFMmkAll)} ကျပ်</td>
+              <td style="${TD_TOT_R}">${formatNumber(sumFCnyAll)} ယွမ်</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+
     const signatureBlock = isLast
-      ? `<div style="display:flex;justify-content:space-between;margin-top:30px;padding:8px 12px 0;font-size:10.5px;font-weight:700;color:#1f3864;">
+      ? `<div style="display:flex;justify-content:space-between;margin-top:26px;padding:8px 12px 0;font-size:10.5px;font-weight:700;color:#1f3864;">
           <div style="width:32%;text-align:center;">စာရင်းပြုစုသူ - ________________________</div>
           <div style="width:32%;text-align:center;">စစ်ဆေးသူ - ________________________</div>
           <div style="width:32%;text-align:center;">${escapeHtml(signOfficerLabel)} - ________________________</div>
@@ -579,8 +649,23 @@ export function buildTstPdfPages(params: {
         </thead>
         <tbody>${bodyRows}${totalRowHtml}</tbody>
       </table>
-      ${signatureBlock}
+      ${isLast && inlineForeignerOnPart4 ? foreignerSummaryHtml : ''}
+      ${isLast && (!hasForeignerData || inlineForeignerOnPart4) ? signatureBlock : ''}
     `);
+
+    if (isLast && hasForeignerData && !inlineForeignerOnPart4) {
+      rawPages.push(`
+        ${buildTitleBanner(
+          headerOrgTitle,
+          periodSubtitle,
+          'အပိုင်း (၄-ခ) — နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (၆ လ / ၁ နှစ် — ကျပ် နှင့် ယွမ်)',
+          logoDataUri,
+          false
+        )}
+        ${foreignerSummaryHtml}
+        ${signatureBlock}
+      `);
+    }
   });
 
   // =========================================================================

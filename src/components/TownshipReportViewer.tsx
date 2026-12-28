@@ -30,6 +30,7 @@ import { updateReportReviewStatus } from '@/lib/reportsApi';
 import { formatTownshipTelegramSummary } from '@/lib/textSummary';
 import {
   calculateSection3Fees,
+  summarizeForeignerPermits,
   sumEthnicities,
   sumPopulationEntries,
   validateReportEntries,
@@ -630,6 +631,63 @@ export function TownshipReportViewer({ profile, initialReport }: TownshipReportV
           )}
         </div>
       </section>
+
+      {/* Section 4: Foreigner Temporary Resident Permits */}
+      {(() => {
+        const fp = summarizeForeignerPermits(report);
+        if (fp.foreigner_total === 0 && fp.foreigner_total_mmk === 0 && fp.foreigner_total_cny === 0) {
+          return null;
+        }
+        return (
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0c1322]">
+            <div className="bg-navy-700 px-4 py-2.5 text-sm font-bold text-white">
+              အပိုင်း (၄) — နိုင်ငံခြားသား ယာယီနေထိုင်ခွင့် (Foreigner Permits — MMK / CNY)
+            </div>
+            <div className="overflow-x-auto p-4">
+              <table className="w-full max-w-4xl border-collapse text-xs tabular-nums">
+                <thead>
+                  <tr className="bg-navy-50 text-navy-900 dark:bg-slate-800 dark:text-slate-100">
+                    <th className="border border-slate-300 px-3 py-2 text-left dark:border-slate-700">သက်တမ်းအမျိုးအစား</th>
+                    <th className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">ကျား</th>
+                    <th className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">မ</th>
+                    <th className="border border-slate-300 px-3 py-2 text-center font-bold dark:border-slate-700">ပေါင်း</th>
+                    <th className="border border-slate-300 px-3 py-2 text-right dark:border-slate-700">ကောက်ခံရရှိငွေ (ကျပ်)</th>
+                    <th className="border border-slate-300 px-3 py-2 text-right dark:border-slate-700">ကောက်ခံရရှိငွေ (ယွမ်)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="border border-slate-300 px-3 py-2 font-semibold dark:border-slate-700">၆ လသက်တမ်း</td>
+                    <td className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">{formatNumber(fp.foreigner_6m_male)}</td>
+                    <td className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">{formatNumber(fp.foreigner_6m_female)}</td>
+                    <td className="border border-slate-300 bg-navy-50/60 px-3 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/40">{formatNumber(fp.foreigner_6m_total)}</td>
+                    <td className="border border-slate-300 px-3 py-2 text-right dark:border-slate-700">{formatNumber(fp.foreigner_6m_mmk)} ကျပ်</td>
+                    <td className="border border-slate-300 px-3 py-2 text-right dark:border-slate-700">{formatNumber(fp.foreigner_6m_cny)} ယွမ်</td>
+                  </tr>
+                  <tr>
+                    <td className="border border-slate-300 px-3 py-2 font-semibold dark:border-slate-700">၁ နှစ်သက်တမ်း</td>
+                    <td className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">{formatNumber(fp.foreigner_1y_male)}</td>
+                    <td className="border border-slate-300 px-3 py-2 text-center dark:border-slate-700">{formatNumber(fp.foreigner_1y_female)}</td>
+                    <td className="border border-slate-300 bg-navy-50/60 px-3 py-2 text-center font-bold dark:border-slate-700 dark:bg-navy-900/40">{formatNumber(fp.foreigner_1y_total)}</td>
+                    <td className="border border-slate-300 px-3 py-2 text-right dark:border-slate-700">{formatNumber(fp.foreigner_1y_mmk)} ကျပ်</td>
+                    <td className="border border-slate-300 px-3 py-2 text-right dark:border-slate-700">{formatNumber(fp.foreigner_1y_cny)} ယွမ်</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr className="bg-navy-50 text-sm font-bold text-navy-900 dark:bg-navy-900/60 dark:text-white">
+                    <td className="border border-slate-300 px-3 py-2.5 dark:border-slate-700">စုစုပေါင်း</td>
+                    <td className="border border-slate-300 px-3 py-2.5 text-center dark:border-slate-700">{formatNumber(fp.foreigner_male_total)}</td>
+                    <td className="border border-slate-300 px-3 py-2.5 text-center dark:border-slate-700">{formatNumber(fp.foreigner_female_total)}</td>
+                    <td className="border border-slate-300 px-3 py-2.5 text-center dark:border-slate-700">{formatNumber(fp.foreigner_total)} ဦး</td>
+                    <td className="border border-slate-300 px-3 py-2.5 text-right text-navy-900 dark:border-slate-700 dark:text-amber-300">{formatNumber(fp.foreigner_total_mmk)} ကျပ်</td>
+                    <td className="border border-slate-300 px-3 py-2.5 text-right text-emerald-800 dark:border-slate-700 dark:text-emerald-300">{formatNumber(fp.foreigner_total_cny)} ယွမ်</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        );
+      })()}
       {/* Return Modal */}
       {returnModalOpen && (
         <div

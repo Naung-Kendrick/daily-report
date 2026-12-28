@@ -1,13 +1,10 @@
+'use client';
+
 import React from 'react';
-import { redirect } from 'next/navigation';
+import { useAuth } from '@/components/AuthProvider';
 import { TownshipDashboardClient } from '@/components/TownshipDashboardClient';
-import { getCurrentUserAndProfile } from '@/lib/supabase/server';
 
-export const dynamic = 'force-dynamic';
-
-export default async function TownshipDashboardPage() {
-  const session = await getCurrentUserAndProfile();
-  if (!session) redirect('/login');
-
-  return <TownshipDashboardClient profile={session.profile} />;
+export default function TownshipDashboardPage() {
+  const { profile } = useAuth();
+  return <TownshipDashboardClient profile={profile} />;
 }

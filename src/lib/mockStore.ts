@@ -103,6 +103,14 @@ export function buildSeedPreviewReports(): DailyReportWithEntries[] {
       status,
       is_late: isLate,
       ...fees,
+      foreigner_6m_male: 0,
+      foreigner_6m_female: 0,
+      foreigner_6m_mmk: 0,
+      foreigner_6m_cny: 0,
+      foreigner_1y_male: 0,
+      foreigner_1y_female: 0,
+      foreigner_1y_mmk: 0,
+      foreigner_1y_cny: 0,
       remarks,
       hq_note: hqNote,
       submitted_by: PREVIEW_HQ_PROFILE.id,
@@ -427,6 +435,14 @@ export function upsertPreviewReport(input: {
   sc_female: number;
   hh_bag_qty: number;
   sc_bag_qty: number;
+  foreigner_6m_male?: number;
+  foreigner_6m_female?: number;
+  foreigner_6m_mmk?: number;
+  foreigner_6m_cny?: number;
+  foreigner_1y_male?: number;
+  foreigner_1y_female?: number;
+  foreigner_1y_mmk?: number;
+  foreigner_1y_cny?: number;
   remarks: string;
   submitted_by: string;
   entries: PopulationEntry[];
@@ -499,6 +515,14 @@ export function upsertPreviewReport(input: {
     is_late: isLate,
     is_zero_report: Boolean(input.isZeroReport),
     ...fees,
+    foreigner_6m_male: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_6m_male || 0)),
+    foreigner_6m_female: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_6m_female || 0)),
+    foreigner_6m_mmk: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_6m_mmk || 0)),
+    foreigner_6m_cny: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_6m_cny || 0)),
+    foreigner_1y_male: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_1y_male || 0)),
+    foreigner_1y_female: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_1y_female || 0)),
+    foreigner_1y_mmk: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_1y_mmk || 0)),
+    foreigner_1y_cny: input.isZeroReport ? 0 : Math.max(0, Math.floor(input.foreigner_1y_cny || 0)),
     remarks: input.remarks.trim(),
     hq_note: input.status === 'submitted' ? '' : existingIdx >= 0 ? all[existingIdx].hq_note : '',
     submitted_by: input.submitted_by,

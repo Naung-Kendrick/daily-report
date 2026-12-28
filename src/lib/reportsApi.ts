@@ -77,6 +77,19 @@ export interface HqPeriodSummaryRpcRow {
   sc_bag_qty: number;
   sc_bag_fee: number;
   grand_total_fee: number;
+  foreigner_6m_male: number;
+  foreigner_6m_female: number;
+  foreigner_6m_total: number;
+  foreigner_6m_mmk: number;
+  foreigner_6m_cny: number;
+  foreigner_1y_male: number;
+  foreigner_1y_female: number;
+  foreigner_1y_total: number;
+  foreigner_1y_mmk: number;
+  foreigner_1y_cny: number;
+  foreigner_total: number;
+  foreigner_total_mmk: number;
+  foreigner_total_cny: number;
 }
 
 export interface HqEthnicitySummaryRpcRow {
@@ -163,6 +176,14 @@ function normalizeReport(raw: Record<string, unknown>): DailyReportWithEntries {
     sc_bag_qty: Number(raw.sc_bag_qty ?? 0),
     sc_bag_fee: Number(raw.sc_bag_fee ?? 0),
     grand_total_fee: Number(raw.grand_total_fee ?? 0),
+    foreigner_6m_male: Number(raw.foreigner_6m_male ?? 0),
+    foreigner_6m_female: Number(raw.foreigner_6m_female ?? 0),
+    foreigner_6m_mmk: Number(raw.foreigner_6m_mmk ?? 0),
+    foreigner_6m_cny: Number(raw.foreigner_6m_cny ?? 0),
+    foreigner_1y_male: Number(raw.foreigner_1y_male ?? 0),
+    foreigner_1y_female: Number(raw.foreigner_1y_female ?? 0),
+    foreigner_1y_mmk: Number(raw.foreigner_1y_mmk ?? 0),
+    foreigner_1y_cny: Number(raw.foreigner_1y_cny ?? 0),
     remarks: String(raw.remarks ?? ''),
     hq_note: String(raw.hq_note ?? ''),
     submitted_by: raw.submitted_by ? String(raw.submitted_by) : null,
@@ -517,6 +538,19 @@ export async function fetchHqPeriodSummaryRpc(
     sc_bag_qty: Number(r.sc_bag_qty ?? 0),
     sc_bag_fee: Number(r.sc_bag_fee ?? 0),
     grand_total_fee: Number(r.grand_total_fee ?? 0),
+    foreigner_6m_male: Number(r.foreigner_6m_male ?? 0),
+    foreigner_6m_female: Number(r.foreigner_6m_female ?? 0),
+    foreigner_6m_total: Number(r.foreigner_6m_total ?? 0),
+    foreigner_6m_mmk: Number(r.foreigner_6m_mmk ?? 0),
+    foreigner_6m_cny: Number(r.foreigner_6m_cny ?? 0),
+    foreigner_1y_male: Number(r.foreigner_1y_male ?? 0),
+    foreigner_1y_female: Number(r.foreigner_1y_female ?? 0),
+    foreigner_1y_total: Number(r.foreigner_1y_total ?? 0),
+    foreigner_1y_mmk: Number(r.foreigner_1y_mmk ?? 0),
+    foreigner_1y_cny: Number(r.foreigner_1y_cny ?? 0),
+    foreigner_total: Number(r.foreigner_total ?? 0),
+    foreigner_total_mmk: Number(r.foreigner_total_mmk ?? 0),
+    foreigner_total_cny: Number(r.foreigner_total_cny ?? 0),
   }));
 }
 
@@ -635,6 +669,14 @@ export interface SaveReportPayload {
   sc_female: number;
   hh_bag_qty: number;
   sc_bag_qty: number;
+  foreigner_6m_male?: number;
+  foreigner_6m_female?: number;
+  foreigner_6m_mmk?: number;
+  foreigner_6m_cny?: number;
+  foreigner_1y_male?: number;
+  foreigner_1y_female?: number;
+  foreigner_1y_mmk?: number;
+  foreigner_1y_cny?: number;
   remarks: string;
   submitted_by: string;
   entries: PopulationEntry[];
@@ -665,6 +707,14 @@ export async function saveDailyReport(payload: SaveReportPayload): Promise<Daily
         sc_female: isZero ? 0 : payload.sc_female,
         hh_bag_qty: isZero ? 0 : payload.hh_bag_qty,
         sc_bag_qty: isZero ? 0 : payload.sc_bag_qty,
+        foreigner_6m_male: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_male || 0)),
+        foreigner_6m_female: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_female || 0)),
+        foreigner_6m_mmk: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_mmk || 0)),
+        foreigner_6m_cny: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_cny || 0)),
+        foreigner_1y_male: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_male || 0)),
+        foreigner_1y_female: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_female || 0)),
+        foreigner_1y_mmk: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_mmk || 0)),
+        foreigner_1y_cny: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_cny || 0)),
         remarks: isZero
           ? (payload.remarks || '').trim() || 'ယနေ့ လုပ်ငန်းဆောင်ရွက်မှု မရှိပါ'
           : payload.remarks,
@@ -727,6 +777,14 @@ export async function saveDailyReport(payload: SaveReportPayload): Promise<Daily
     p_township_name: payload.township_name,
     p_is_zero_report: isZero,
     p_override_township: payload.callerRole === 'hq_admin' ? payload.township_name : null,
+    p_foreigner_6m_male: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_male || 0)),
+    p_foreigner_6m_female: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_female || 0)),
+    p_foreigner_6m_mmk: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_mmk || 0)),
+    p_foreigner_6m_cny: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_6m_cny || 0)),
+    p_foreigner_1y_male: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_male || 0)),
+    p_foreigner_1y_female: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_female || 0)),
+    p_foreigner_1y_mmk: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_mmk || 0)),
+    p_foreigner_1y_cny: isZero ? 0 : Math.max(0, Math.floor(payload.foreigner_1y_cny || 0)),
   });
 
   if (rpcError) {

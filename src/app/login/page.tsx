@@ -6,14 +6,15 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   LogIn,
   Mail,
-  Moon,
   Shield,
-  Sun,
+  User,
 } from 'lucide-react';
-import { useTheme } from '@/components/ThemeProvider';
+import { OfficialLoader } from '@/components/ui/OfficialLoader';
+import { DEPARTMENT_NAME_MM } from '@/constants/reportData';
 import {
   findLocalTestAccount,
   LOCAL_TEST_ACCOUNTS,
@@ -29,11 +30,11 @@ const LOCKOUT_STORAGE_KEY = 'tidr_login_lockout_until';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownLeft, setCooldownLeft] = useState(0);
@@ -91,6 +92,7 @@ export default function LoginPage() {
   const loginWithLocalAccount = (accountEmail: string) => {
     const account = findLocalTestAccount(accountEmail);
     if (!account) return;
+    setRedirecting(true);
     setLocalAccountCookie(account.email);
     if (account.profile.role === 'viewer') {
       router.push('/viewer/dashboard');
@@ -159,6 +161,7 @@ export default function LoginPage() {
       }
 
       resetFailedAttempts();
+      setRedirecting(true);
       if (profile.role === 'viewer') {
         router.push('/viewer/dashboard');
       } else if (profile.role === 'hq_admin') {
@@ -168,6 +171,7 @@ export default function LoginPage() {
       }
       router.refresh();
     } catch (err) {
+      setRedirecting(false);
       setErrorMsg(err instanceof Error ? err.message : 'ချိတ်ဆက်မှု အမှားအယွင်းဖြစ်ပွားပါသည်။');
     } finally {
       setLoading(false);
@@ -175,57 +179,112 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100">
-      <div className="h-1 w-full bg-navy-700 dark:bg-seal-500" />
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100">
+      {/* Top-left Official Navy & Emerald Curved Accent Ribbon */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 420 120"
+        fill="none"
+        className="pointer-events-none fixed left-0 top-0 z-10 h-20 w-56 sm:h-28 sm:w-80"
+        preserveAspectRatio="none"
+      >
+        <path d="M0 0H420C295 16 145 50 0 112V0Z" fill="#0d3b8c" />
+        <path d="M0 96C140 42 285 12 420 0V11C285 26 140 58 0 116V96Z" fill="#107c41" />
+      </svg>
 
-      <div className="absolute right-4 top-5">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0c1322] dark:text-slate-300 dark:hover:bg-slate-800"
-          aria-label="Toggle theme"
-        >
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
-      </div>
+      {/* Bottom Official Navy & Emerald Curved Accent Ribbon */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 84"
+        fill="none"
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-10 h-10 w-full sm:h-14"
+        preserveAspectRatio="none"
+      >
+        <path d="M0 16C360 72 1080 72 1440 16V84H0V16Z" fill="#0d3b8c" />
+        <path d="M0 6C360 62 1080 62 1440 6V18C1080 74 360 74 0 18V6Z" fill="#107c41" />
+      </svg>
 
-      <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col items-center justify-center px-4 py-12">
-        <div className="w-full rounded-xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-[#0c1322] sm:p-8">
-          {/* Minimal Brand Identity */}
-          <div className="mb-7 flex flex-col items-center text-center">
-            <div className="mb-3.5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-1 dark:border-slate-700">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/fonts/IDTL_logo.png"
-                alt="TIDR Logo"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              TIDR
-            </h1>
-            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-              Ta&apos;ang Immigration Daily Report
-            </p>
+      {/* Official TIDR Theme Loading Overlay while authenticating / opening dashboard */}
+      {(loading || redirecting) && (
+        <OfficialLoader
+          variant="overlay"
+          message={
+            redirecting
+              ? 'စာမျက်နှာသို့ ဝင်ရောက်နေပါသည်...'
+              : 'အကောင့်စစ်ဆေးနေပါသည်...'
+          }
+        />
+      )}
+
+      {/* Main Centered Login Composition */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col items-center justify-center px-4 pb-20 pt-4 sm:pt-6">
+        {/* Official Department Emblem & Title Block */}
+        <div className="mb-4 flex w-full flex-col items-center text-center">
+          <div className="mb-2 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#107c41]/70 bg-white p-1 shadow-md ring-4 ring-white/80">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/fonts/IDTL_logo.png"
+              alt="Ta'ang Land Immigration Department Official Seal"
+              className="h-full w-full object-contain"
+            />
           </div>
 
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0d3b8c] sm:text-3xl">
+            TIDR
+          </h1>
+
+          <p className="mt-0.5 text-sm font-bold leading-snug text-[#0c2d6b] sm:text-base">
+            Ta&apos;ang Land Immigration Department
+          </p>
+
+          <p className="mt-0.5 text-xs font-semibold text-slate-700">
+            {DEPARTMENT_NAME_MM}
+          </p>
+
+          {/* Iconic Emerald Pill Subtitle Flanked by Clean Hairline Rules */}
+          <div className="mt-2 flex w-full max-w-[350px] items-center gap-2.5">
+            <span className="h-px flex-1 bg-[#107c41]/45" />
+            <span className="inline-flex items-center rounded-full bg-[#107c41] px-4 py-0.5 text-xs font-semibold tracking-wide text-white shadow-sm">
+              Ta&apos;ang Immigration Daily Report
+            </span>
+            <span className="h-px flex-1 bg-[#107c41]/45" />
+          </div>
+        </div>
+
+        {/* Elevated Official Sign-In Card */}
+        <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_18px_45px_-15px_rgba(13,59,140,0.2)] sm:p-6">
+          {/* Centered Navy Padlock Medallion with Side Rules */}
+          <div className="mb-3.5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700/80" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0d3b8c] text-white shadow-sm">
+              <Lock className="h-5 w-5" />
+            </div>
+            <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700/80" />
+          </div>
+
+          <h2 className="mb-5 text-center text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Sign in to your account
+          </h2>
+
           {errorMsg && (
-            <div className="mb-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Email */}
             <div>
               <label
                 htmlFor="email"
-                className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+                className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#0c2d6b] dark:text-slate-200"
               >
-                အီးမေးလ် (Email)
+                <Mail className="h-3.5 w-3.5 text-[#0d3b8c] dark:text-blue-400" />
+                <span>Email</span>
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0d3b8c]/75 dark:text-slate-400" />
                 <input
                   id="email"
                   type="text"
@@ -233,21 +292,24 @@ export default function LoginPage() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="centraloffice.com / namtu.com"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  placeholder="Enter your email"
+                  suppressHydrationWarning
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0d3b8c] focus:outline-none focus:ring-2 focus:ring-[#0d3b8c]/20 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
                 />
               </div>
             </div>
 
+            {/* Password */}
             <div>
               <label
                 htmlFor="password"
-                className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
+                className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#0c2d6b] dark:text-slate-200"
               >
-                စကားဝှက် (Password)
+                <Lock className="h-3.5 w-3.5 text-[#0d3b8c] dark:text-blue-400" />
+                <span>Password</span>
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0d3b8c]/75 dark:text-slate-400" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -255,13 +317,14 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  placeholder="Enter your password"
+                  suppressHydrationWarning
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0d3b8c] focus:outline-none focus:ring-2 focus:ring-[#0d3b8c]/20 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:text-[#0d3b8c] dark:text-slate-400 dark:hover:text-slate-200"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -269,24 +332,32 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Solid Primary Official Navy CTA Button */}
             <button
               type="submit"
-              disabled={loading || cooldownLeft > 0}
-              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-800 focus:outline-none focus:ring-2 focus:ring-navy-500 focus:ring-offset-2 disabled:opacity-60 dark:bg-navy-600 dark:hover:bg-navy-500"
+              disabled={loading || redirecting || cooldownLeft > 0}
+              className="!mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0d3b8c] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#092c6b] focus:outline-none focus:ring-2 focus:ring-[#0d3b8c] focus:ring-offset-2 disabled:opacity-60"
             >
-              <LogIn className="h-4 w-4" />
+              {loading || redirecting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogIn className="h-4 w-4" />
+              )}
               <span>
                 {cooldownLeft > 0
                   ? `${cooldownLeft} စက္ကန့် စောင့်ပါ...`
-                  : loading
-                    ? 'စစ်ဆေးနေပါသည်...'
-                    : 'ဝင်ရောက်မည် (Sign In)'}
+                  : redirecting
+                    ? 'ဝင်ရောက်နေပါသည်...'
+                    : loading
+                      ? 'စစ်ဆေးနေပါသည်...'
+                      : 'Sign In to TIDR'}
               </span>
             </button>
           </form>
 
+          {/* Local Test Accounts (Shown ONLY when Supabase is not configured) */}
           {!configured && (
-            <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
               <p className="mb-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Local Test Accounts
               </p>
@@ -301,7 +372,7 @@ export default function LoginPage() {
                       onClick={() => loginWithLocalAccount(acc.email)}
                       className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors ${
                         isHqAcc
-                          ? 'col-span-2 border-navy-600 bg-navy-700 text-white hover:bg-navy-800'
+                          ? 'col-span-2 border-[#0d3b8c] bg-[#0d3b8c] text-white hover:bg-[#092c6b]'
                           : isViewerAcc
                             ? 'col-span-2 border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -324,15 +395,19 @@ export default function LoginPage() {
           )}
         </div>
 
-        <div className="mt-6 space-y-1 text-center text-[11px] text-slate-400 dark:text-slate-500">
-          <p>TIDR — Ta&apos;ang Immigration Daily Report</p>
-          <p>
-            Designed &amp; Developed by{' '}
-            <span className="font-semibold text-slate-600 dark:text-slate-300">
-              Mai Naung Naung &amp; Mai Nay Lin
-            </span>
+        {/* Official Department Credit Footer */}
+        <footer className="mt-4 space-y-0.5 text-center text-xs text-slate-700">
+          <p className="font-bold text-[#0c2d6b] dark:text-white">
+            Ta&apos;ang Land Immigration Department
           </p>
-        </div>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400">
+            Designed &amp; Developed by{' '}
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              Mai Naung Naung &amp; Mai Nay Lin
+            </span>{' '}
+            | &copy; 2026
+          </p>
+        </footer>
       </main>
     </div>
   );

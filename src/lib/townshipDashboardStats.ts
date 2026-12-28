@@ -64,6 +64,19 @@ export interface TownshipPeriodAnalytics {
   sc_bag_qty: number;
   sc_bag_fee: number;
   grand_total_fee: number;
+  foreigner_6m_male: number;
+  foreigner_6m_female: number;
+  foreigner_6m_total: number;
+  foreigner_6m_mmk: number;
+  foreigner_6m_cny: number;
+  foreigner_1y_male: number;
+  foreigner_1y_female: number;
+  foreigner_1y_total: number;
+  foreigner_1y_mmk: number;
+  foreigner_1y_cny: number;
+  foreigner_total: number;
+  foreigner_total_mmk: number;
+  foreigner_total_cny: number;
   ethnicities: EthnicityCounts;
   allEthnicitiesOrder: string[];
   nonZeroEthnicities: string[];
@@ -107,6 +120,14 @@ export function computeTownshipPeriodAnalytics(
   let sc_bag_qty = 0;
   let sc_bag_fee = 0;
   let grand_total_fee = 0;
+  let foreigner_6m_male = 0;
+  let foreigner_6m_female = 0;
+  let foreigner_6m_mmk = 0;
+  let foreigner_6m_cny = 0;
+  let foreigner_1y_male = 0;
+  let foreigner_1y_female = 0;
+  let foreigner_1y_mmk = 0;
+  let foreigner_1y_cny = 0;
 
   const submittedDates = new Set<string>();
 
@@ -124,6 +145,14 @@ export function computeTownshipPeriodAnalytics(
     sc_bag_qty += rep.sc_bag_qty || 0;
     sc_bag_fee += rep.sc_bag_fee || 0;
     grand_total_fee += rep.grand_total_fee || 0;
+    foreigner_6m_male += Number(rep.foreigner_6m_male) || 0;
+    foreigner_6m_female += Number(rep.foreigner_6m_female) || 0;
+    foreigner_6m_mmk += Number(rep.foreigner_6m_mmk) || 0;
+    foreigner_6m_cny += Number(rep.foreigner_6m_cny) || 0;
+    foreigner_1y_male += Number(rep.foreigner_1y_male) || 0;
+    foreigner_1y_female += Number(rep.foreigner_1y_female) || 0;
+    foreigner_1y_mmk += Number(rep.foreigner_1y_mmk) || 0;
+    foreigner_1y_cny += Number(rep.foreigner_1y_cny) || 0;
 
     let dayHh = 0;
     let dayPop = 0;
@@ -275,6 +304,20 @@ export function computeTownshipPeriodAnalytics(
     sc_bag_qty,
     sc_bag_fee,
     grand_total_fee,
+    foreigner_6m_male,
+    foreigner_6m_female,
+    foreigner_6m_total: foreigner_6m_male + foreigner_6m_female,
+    foreigner_6m_mmk,
+    foreigner_6m_cny,
+    foreigner_1y_male,
+    foreigner_1y_female,
+    foreigner_1y_total: foreigner_1y_male + foreigner_1y_female,
+    foreigner_1y_mmk,
+    foreigner_1y_cny,
+    foreigner_total:
+      foreigner_6m_male + foreigner_6m_female + foreigner_1y_male + foreigner_1y_female,
+    foreigner_total_mmk: foreigner_6m_mmk + foreigner_1y_mmk,
+    foreigner_total_cny: foreigner_6m_cny + foreigner_1y_cny,
     ethnicities,
     allEthnicitiesOrder,
     nonZeroEthnicities,

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 
-type Theme = 'light' | 'dark';
+type Theme = 'light';
 
 interface ThemeContextValue {
   theme: Theme;
@@ -16,33 +16,28 @@ const ThemeContext = createContext<ThemeContextValue>({
   setTheme: () => {},
 });
 
+/**
+ * Enforces crisp official Light Mode across the entire application and clears
+ * any legacy dark-mode preference stored in localStorage.
+ */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
-
   useEffect(() => {
-    const stored = window.localStorage.getItem('taang-report-theme') as Theme | null;
-    const initial: Theme =
-      stored === 'dark' || stored === 'light'
-        ? stored
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light';
-    setThemeState(initial);
-    document.documentElement.classList.toggle('dark', initial === 'dark');
+    document.documentElement.classList.remove('dark');
+    try {
+      window.localStorage.removeItem('taang-report-theme');
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
-  const setTheme = (next: Theme) => {
-    setThemeState(next);
-    window.localStorage.setItem('taang-report-theme', next);
-    document.documentElement.classList.toggle('dark', next === 'dark');
-  };
-
-  const toggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
-  };
-
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme: 'light',
+        toggleTheme: () => {},
+        setTheme: () => {},
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );
